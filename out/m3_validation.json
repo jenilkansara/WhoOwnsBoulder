@@ -1,0 +1,12 @@
+{
+ "name_family_pairs": 245,
+ "name_family_recall": 0.58,
+ "sample_clusters": 200,
+ "sample_evidence_tiers": {
+  "address": 0.67,
+  "strong": 0.33
+ },
+ "rental_pairs": 1344,
+ "rental_same_manager": 0.923,
+ "rental_same_manager_random_baseline": 0.639
+}

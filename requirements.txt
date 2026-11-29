@@ -1,0 +1,7 @@
+duckdb
+pandas
+splink>=4
+usaddress
+usaddress-scourgify
+igraph
+leidenalg

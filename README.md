@@ -1,0 +1,49 @@
+# Who Owns Boulder
+
+**Live map:** https://jenilkansara.github.io/who-owns-boulder/
+
+This project finds which Boulder County homes are owned by LLCs, partnerships, corporations and trusts. It then links those shell entities into the hidden portfolios of the operators behind them.
+
+Colorado's business registry lists no owners, and since 2025 FinCEN no longer collects beneficial ownership for U.S. companies. So ownership has to be inferred by linking public records, using the entity resolution that anti-money-laundering teams use on shell companies.
+
+## Results (data as of 2026-11-28)
+- **1,041 portfolios** of 3 or more homes that include at least one company. Together they hold **19,222 housing units**, and **948** of them hold property under 2 or more names.
+- Companies own 7% of residential parcels but **24% of housing units**.
+- Trusts went from 8% of home purchases in 2010 to 25% in 2026. This counts only homes the buyer still holds.
+
+## Data sources
+| Source | Used for |
+|---|---|
+| Boulder County Assessor CSVs (owners, mailing addresses, buildings, values, sales) | owners, units, deeds, acquisition dates |
+| Boulder County GIS parcels (ArcGIS MapServer) | parcel polygons |
+| Colorado Secretary of State business entities (data.colorado.gov `4ykn-tg5h`, public domain) | principal and mailing addresses, registered agents |
+| City of Boulder rental housing licenses | independent validation |
+
+## Pipeline (`pipeline/`)
+| Step | Script | What it does |
+|---|---|---|
+| Fetch | `fetch_parcels.py`, `fetch_sos.py` (assessor CSVs via curl) | Downloads the raw data into `raw/`, which is not committed |
+| M1 | `m1_load.py` | Loads the data into DuckDB and classifies owners: individual, trust, LLC, partnership, corporation, HOA or nonprofit, government |
+| M2 | `m2_match.py` | Normalizes addresses to USPS Pub. 28 form (usaddress plus scourgify), then links owners to SOS entities with Splink (Fellegi–Sunter, EM-trained, blocking on the normalized mailing address) |
+| M3 | `m3_graph.py`, `m3b_portfolios.py` | Builds an evidence graph from deeds, entity names, care-of contacts, mailing addresses, SOS addresses and registered agents. Hub weights are damped by log degree. Clusters with Leiden (CPM). Confidence is the geometric mean of the edge probabilities along the maximum spanning tree |
+| M3 checks | `m3c_validate.py` | Runs a held-out recall test on series LLCs, a rental-license coherence check, and a 200-cluster labeled sample |
+| M4/M5 | `m4_build.py`, `split_tiles.py` | Builds the PMTiles (tippecanoe) and the portfolio, timeline and address JSON for the map in `docs/` |
+
+Run order: `pip install -r requirements.txt`, install tippecanoe, then run each script in the table from inside `pipeline/`.
+
+## Validation
+| Check | Result |
+|---|---|
+| Held-out recall: numbered sister LLCs (name similarity is not used as a link) | 58% of 245 pairs |
+| Portfolios whose licensed rentals mostly share one property manager | 92%, against a 64% shuffled baseline |
+| Top portfolios checked against press reports (Bell Partners, RangeWater) | 2 of 2 match |
+| Hand-labeled precision | open: fill `human_label` in `out/m3_labeled_sample_200.csv` |
+
+## Ground rules
+- Only portfolios of 3 or more homes that include a company are listed.
+- Individuals' names and addresses, and family trust names, are never shown. Searching an address owned by a person returns "Individual owner".
+
+## Limits
+- Deed and SOS filing PDFs, which hold signer and organizer names, were not crawled, because the SOS site uses bot checks.
+- The assessor sales file has no buyer names, so the trend counts only homes the buyer still holds.
+- A shared mailing address can belong to a property manager or a law firm rather than the owner, so treat low-confidence portfolios as leads.
