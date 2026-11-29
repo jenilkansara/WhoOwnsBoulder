@@ -9,7 +9,7 @@
 :root {
   --bg: #f3f4f1; --panel: #fbfbf9; --ink: #1c211f; --ink-2: #5a625e; --ink-3: #8a918d; --rule: #dfe2dc;
   --map-ground: #e6e8e3; --parcel-line: #c9cdc6;
-  --c-person: #c3c8c2; --c-trust: #257de0; --c-company: #f47230; --c-other: #00b894; --c-hl: #6a4ce2;
+  --c-person: #c3c8c2; --c-trust: #257de0; --c-company: #f47230; --c-other: #00b894; --c-misc: #8e9790; --c-hl: #6a4ce2;
   --chip: #eceee9; --focus: #6a4ce2;
   --good: #2b8a3e; --warn: #b26b00; --low: #c92a2a;
   --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
@@ -19,12 +19,12 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #121614; --panel: #171c1a; --ink: #e9ece9; --ink-2: #a8b0ac; --ink-3: #78817c; --rule: #2a312e;
   --map-ground: #0e1211; --parcel-line: #26302c;
-  --c-person: #3b4440; --c-trust: #338ced; --c-company: #e76624; --c-other: #00a888; --c-hl: #9887ef;
+  --c-person: #3b4440; --c-trust: #338ced; --c-company: #e76624; --c-other: #00a888; --c-misc: #66706b; --c-hl: #9887ef;
   --chip: #222927; --focus: #9887ef; --good: #51cf66; --warn: #f0a92e; --low: #ff6b6b; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #121614; --panel: #171c1a; --ink: #e9ece9; --ink-2: #a8b0ac; --ink-3: #78817c; --rule: #2a312e;
   --map-ground: #0e1211; --parcel-line: #26302c;
-  --c-person: #3b4440; --c-trust: #338ced; --c-company: #e76624; --c-other: #00a888; --c-hl: #9887ef;
+  --c-person: #3b4440; --c-trust: #338ced; --c-company: #e76624; --c-other: #00a888; --c-misc: #66706b; --c-hl: #9887ef;
   --chip: #222927; --focus: #9887ef; --good: #51cf66; --warn: #f0a92e; --low: #ff6b6b; color-scheme: dark }
 html, body { height: 100%; }
 [hidden] { display: none !important; }
@@ -211,14 +211,15 @@ function pretty(n) {
   }).join("");
 }
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const TYPES = ["Individual", "Trust", "LLC", "Partnership", "Corporation", "HOA or nonprofit", "Government", "Unknown"];
+const TYPES = ["Individual", "Trust", "LLC", "Partnership", "Corporation", "HOA or nonprofit", "Government", "Unknown", "Affordable housing"];
 const GROUPS = [
   { key: "person", label: "Individuals", types: [0, 7], color: "--c-person" },
   { key: "trust", label: "Trusts", types: [1], color: "--c-trust" },
   { key: "company", label: "LLCs, partnerships, corporations", types: [2, 3, 4], color: "--c-company" },
-  { key: "other", label: "HOAs, nonprofits, public", types: [5, 6], color: "--c-other" }
+  { key: "aff", label: "Affordable housing", types: [8], color: "--c-other" },
+  { key: "other", label: "HOAs, nonprofits, public", types: [5, 6], color: "--c-misc" }
 ];
-const state = { view: "portfolios", sel: null, hover: null, year: 2027, hidden: new Set(), onlyPort: false, resOnly: true,
+const state = { hideAff: false, view: "portfolios", sel: null, hover: null, year: 2027, hidden: new Set(), onlyPort: false, resOnly: true,
   sort: "units", hiddenOnly: false, q: "", shown: 40 };
 let P = [], S = null, byId = new Map(), map = null, mapReady = false, ADDR = null, popup = null, pin = null;
 /* ---------- address search (individual owners are never named) ---------- */
@@ -235,7 +236,10 @@ function addrMatches(q) {
   return out.concat(more).slice(0, 8);
 }
 const prettyAddr = a => { const [st, c] = a.split("|"); return pretty(st) + (c ? ", " + pretty(c) : ""); };
-function ownerLabel(i) {
+const AFFSRC = { deed_restricted: "deed-restricted affordable home", lihtc: "low-income tax-credit housing", provider: "nonprofit or public housing provider" };
+const affText = f => f ? f.split(",").map(k => AFFSRC[k]).join(", ") : "";
+function ownerLabel(i) { const f = ADDR.f[i]; const o = ownerBase(i); return f ? o + `<br><span style="color:var(--c-other);font-weight:600">Affordable housing</span> <span style="color:var(--ink-3)">(${affText(f)})</span>` : o; }
+function ownerBase(i) {
   const t = ADDR.t[i];
   if (t === 0 || t === 7) return "Individual owner";
   const n = ADDR.n[i];
@@ -273,7 +277,7 @@ function confPill(c) {
 }
 function filtered() {
   const q = state.q.trim().toLowerCase();
-  let r = P.filter(p => (!state.hiddenOnly || p.n_names > 1) && (!q || p.names.some(n => n.toLowerCase().includes(q)) || p.hq.toLowerCase().includes(q) || p.city.toLowerCase().includes(q)));
+  let r = P.filter(p => (!state.hiddenOnly || p.n_names > 1) && (!state.hideAff || p.aff * 2 < p.parcels) && (!q || p.names.some(n => n.toLowerCase().includes(q)) || p.hq.toLowerCase().includes(q) || p.city.toLowerCase().includes(q)));
   const k = { units: p => -p.units, parcels: p => -p.parcels, names: p => -p.n_names, value: p => -p.value, recent: p => -(+new Date(p.last)) }[state.sort];
   return r.sort((a, b) => k(a) - k(b));
 }
@@ -295,6 +299,7 @@ function renderPortfolios() {
         <option value="names">Number of owner names</option><option value="value">Assessed value</option><option value="recent">Most recent purchase</option>
       </select>
       <label><input type="checkbox" id="hiddenonly" ${state.hiddenOnly ? "checked" : ""}> Hidden only (2+ names)</label>
+      <label><input type="checkbox" id="hideaff" ${state.hideAff ? "checked" : ""}> Hide affordable housing</label>
     </div>
     <ol class="board" id="board"></ol>
     ${r.length > state.shown ? `<button class="more" id="more">Show ${Math.min(40, r.length - state.shown)} more of ${fmt(r.length - state.shown)}</button>` : ""}
@@ -313,6 +318,7 @@ function renderPortfolios() {
   $("#q").addEventListener("input", e => { state.q = e.target.value; state.shown = 40; renderPortfolios(); const el = $("#q"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
   $("#sort").addEventListener("change", e => { state.sort = e.target.value; renderPortfolios(); });
   $("#hiddenonly").addEventListener("change", e => { state.hiddenOnly = e.target.checked; state.shown = 40; renderPortfolios(); });
+  $("#hideaff").addEventListener("change", e => { state.hideAff = e.target.checked; state.shown = 40; renderPortfolios(); });
   $("#more")?.addEventListener("click", () => { state.shown += 40; renderPortfolios(); });
   $("#board").querySelectorAll("li").forEach(li => {
     const id = +li.dataset.id;
@@ -354,6 +360,7 @@ function renderDetail(p) {
       <div class="stat"><span>First purchase</span><b>${p.first && p.first !== "NaT" ? p.first.slice(0, 4) : "–"}</b></div>
       <div class="stat"><span>Quitclaim or $0 deeds</span><b>${Math.round(p.qc * 100)}%</b></div>
     </div>
+    ${p.aff ? `<p class="note" style="border-left:3px solid var(--c-other)"><b>Affordable housing:</b> ${fmt(p.aff)} of ${fmt(p.parcels)} homes are deed-restricted, tax-credit or nonprofit housing${p.lihtc.length ? ` (HUD LIHTC: ${p.lihtc.map(esc).join(", ")})` : ""}.</p>` : ""}
     <h3>Purchases by year</h3>
     <div id="acq">${acqChart(p)}</div>
     <h3>Names it holds property under</h3>
@@ -363,7 +370,7 @@ function renderDetail(p) {
     <h3>Properties (${fmt(res.length)} homes${p.list.length > res.length ? `, ${p.list.length - res.length} other` : ""})</h3>
     <div class="tablewrap"><table class="props">
       <thead><tr><th>Address</th><th>Bought</th><th style="text-align:right">Price</th><th style="text-align:right">Units</th></tr></thead>
-      <tbody>${p.list.map((x, i) => `<tr data-i="${i}"><td>${x.a ? esc(x.a) : "<span style='color:var(--ink-3)'>Owned by an individual</span>"}${x.q ? `<span class="tag" title="Quitclaim deed or a price of $100 or less">quitclaim/$0</span>` : ""}${x.rl ? `<span class="tag">rental license</span>` : ""}</td>
+      <tbody>${p.list.map((x, i) => `<tr data-i="${i}"><td>${x.a ? esc(x.a) : "<span style='color:var(--ink-3)'>Owned by an individual</span>"}${x.af ? `<span class="tag" style="color:var(--c-other)" title="${esc(affText(x.af))}">affordable</span>` : ""}${x.q ? `<span class="tag" title="Quitclaim deed or a price of $100 or less">quitclaim/$0</span>` : ""}${x.rl ? `<span class="tag">rental license</span>` : ""}</td>
         <td>${x.d ? x.d.slice(0, 7) : "–"}</td><td class="n">${x.p ? money(x.p) : "–"}</td><td class="n">${x.u || "–"}</td></tr>`).join("")}</tbody>
     </table></div>
     <p class="note">Linked records point to a shared operator. They do not prove legal ownership. Confidence is the geometric mean of the strongest link chain inside the portfolio.</p>`;
@@ -396,8 +403,8 @@ function lineChart() {
   return { svg: s, rows, x, L, R, W };
 }
 function stackBars() {
-  const bd = S.breakdown, grp = { person: 0, trust: 1, llc: 2, partnership: 2, corporation: 2, nonprofit_hoa: 3, government: 3, unknown: 0 };
-  const agg = k => { const a = [0, 0, 0, 0]; bd.forEach(r => a[grp[r.owner_type]] += r[k]); const t = a.reduce((x, y) => x + y, 0); return a.map(v => ({ v, p: 100 * v / t })); };
+  const bd = S.breakdown2, grp = { person: 0, trust: 1, llc: 2, partnership: 2, corporation: 2, affordable: 3, nonprofit_hoa: 4, government: 4, unknown: 0 };
+  const agg = k => { const a = [0, 0, 0, 0, 0]; bd.forEach(r => a[grp[r.grp]] += r[k]); const t = a.reduce((x, y) => x + y, 0); return a.map(v => ({ v, p: 100 * v / t })); };
   const rows = [["Properties", agg("parcels")], ["Housing units", agg("units")]];
   const W = 360, L = 92, bh = 22;
   let s = `<svg class="chart" viewBox="0 0 ${W} ${rows.length * 40 + 4}" role="img" aria-label="Owner type share of homes">`;
@@ -419,6 +426,15 @@ function renderTrends() {
     <h3>Who owns the homes today</h3>
     <div class="legendrow">${GROUPS.map(g => `<span><i class="sw" style="background:var(${g.color})"></i>${g.label}</span>`).join("")}</div>
     ${stackBars()}
+    ${(() => { const T = Object.fromEntries(S.trusts.map(r => [r.k, r])), tot = S.trusts.reduce((a, r) => a + r.parcels, 0), g = k => T[k] || { parcels: 0, units: 0 };
+      const A = Object.fromEntries(S.breakdown2.map(r => [r.grp, r])).affordable || { parcels: 0, units: 0 };
+      return `<h3>Inside the trust share</h3>
+      <div class="tablewrap"><table class="mtable"><thead><tr><th>Kind of trust</th><th style="text-align:right">Homes</th><th style="text-align:right">Share</th></tr></thead><tbody>
+      <tr><td>Family and living trusts (estate planning)</td><td class="n">${fmt(g("family").parcels)}</td><td class="n">${(100 * g("family").parcels / tot).toFixed(1)}%</td></tr>
+      <tr><td>Other named trusts (investment, land and title trusts)</td><td class="n">${fmt(g("other").parcels)}</td><td class="n">${(100 * g("other").parcels / tot).toFixed(1)}%</td></tr>
+      <tr><td>Trust-owned affordable homes (deed-restricted)</td><td class="n">${fmt(g("affordable").parcels)}</td><td class="n">${(100 * g("affordable").parcels / tot).toFixed(1)}%</td></tr>
+      </tbody></table></div>
+      <p class="note" style="border-left:3px solid var(--c-other)">Affordable housing is shown separately from every owner type: <b>${fmt(A.parcels)}</b> homes and <b>${fmt(A.units)}</b> units. It combines the assessor's deed-restricted homes, ${S.lihtc_projects} HUD low-income tax-credit (LIHTC) projects and nonprofit or public providers such as Thistle, Habitat and community land trusts. Community land trusts are counted here, not as trusts.</p>`; })()}
     <h3>Homes bought each year, by who holds them now</h3>
     <div class="legendrow"><span><i class="sw" style="background:var(--c-company)"></i>Companies (LLC, partnership, corporation)</span><span><i class="sw" style="background:var(--c-trust)"></i>Trusts</span></div>
     ${lc.svg}
@@ -447,6 +463,7 @@ function renderMethod() {
    <tr><td>Boulder County GIS parcel polygons</td><td class="n">131,699</td></tr>
    <tr><td>Colorado Secretary of State business entities (public domain)</td><td class="n">3,142,085</td></tr>
    <tr><td>City of Boulder rental housing licenses</td><td class="n">12,194</td></tr>
+   <tr><td>HUD Low-Income Housing Tax Credit database, Boulder County projects</td><td class="n">60</td></tr>
   </tbody></table>
   <h3>How it works</h3>
   <ol>
@@ -455,6 +472,7 @@ function renderMethod() {
    <li><b>Match owners to state filings</b> with Splink, a Fellegi–Sunter model trained by EM. Blocking uses the normalized mailing address, the exact name, and the name prefix plus ZIP. A match needs a probability of at least 0.90 and name similarity of at least 0.92. That linked 6,009 of 10,251 company owners.</li>
    <li><b>Build an evidence graph.</b> Two owners connect when they share a piece of evidence. Weights, strongest first: a multi-parcel deed or exact entity name (3.0), a “care of” contact, tax-bill mailing address or state filing mailing address (2.0), a filing principal address (1.5), a registered agent who is a person (1.2), and a registered-agent firm (0.5). Each weight is divided by log₂(1 + how many owners share it), and evidence shared by more than 25 to 150 owners is dropped. That keeps registered-agent firms and tax services from merging everything.</li>
    <li><b>Cluster</b> with Leiden (Constant Potts Model, resolution 0.15) on the weighted graph, not plain connected components. Confidence is the geometric mean of the edge probabilities, 1 − e<sup>−w</sup>, along the maximum spanning tree.</li>
+   <li><b>Separate affordable housing.</b> A home counts as affordable if the assessor lists it as deed-restricted, if it matches a HUD tax-credit project by address or location, or if a nonprofit or public provider owns it, such as a housing authority, Thistle, Habitat or a community land trust. It gets its own color and is never mixed into the trust or company shares.</li>
    <li><b>Portfolio signals.</b> Quitclaim deeds and transfers at $100 or less mark restructuring inside a portfolio. They are reported per portfolio rather than used as links.</li>
   </ol>
   <h3>Checks</h3>
@@ -534,7 +552,7 @@ $("#resonly").addEventListener("change", e => { state.resOnly = e.target.checked
 
 /* ---------- map ---------- */
 function colorExpr() {
-  const m = ["match", ["get", "t"], 0, css("--c-person"), 7, css("--c-person"), 1, css("--c-trust"), 2, css("--c-company"), 3, css("--c-company"), 4, css("--c-company"), css("--c-other")];
+  const m = ["match", ["get", "t"], 0, css("--c-person"), 7, css("--c-person"), 1, css("--c-trust"), 2, css("--c-company"), 3, css("--c-company"), 4, css("--c-company"), 8, css("--c-other"), css("--c-misc")];
   return state.resOnly ? ["case", ["==", ["get", "r"], 0], css("--c-person"), m] : m;
 }
 function applyMap() {
@@ -615,7 +633,7 @@ function initMap(buf) {
     hideTip();
     if (c >= 0 && byId.has(c)) { select(c, false); return; }
     if (pin) { pin.remove(); pin = null; }
-    popup.setOffset(0).setLngLat(e.lngLat).setHTML(`<b>${TYPES[f.properties.t]}</b>${f.properties.y ? ` · bought ${f.properties.y}` : ""}<br><span style="color:var(--ink-2)">${f.properties.t === 0 ? "Owner name withheld." : "Not part of a tracked portfolio."}</span>`).addTo(map);
+    popup.setOffset(0).setLngLat(e.lngLat).setHTML(`<b>${TYPES[f.properties.t]}</b>${f.properties.y ? ` · bought ${f.properties.y}` : ""}<br><span style="color:var(--ink-2)">${f.properties.t === 0 ? "Owner name withheld." : f.properties.t === 8 ? "Deed-restricted, tax-credit or nonprofit housing." : "Not part of a tracked portfolio."}</span>`).addTo(map);
   });
 }
 
