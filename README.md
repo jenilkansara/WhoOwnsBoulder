@@ -61,3 +61,10 @@ The map can color and filter every parcel by owner type, year built, value per h
 - `pipeline/m5_web.py` assembles `index.html` from `web_src/template.html`.
 
 "Likely unlicensed rental" is an estimate (in city limits, owner billed at another street address, no license on file). On the public map it is shown only for companies and non-family trusts. The Colorado Forest Atlas risk service requires a login, so the county's own wildfire hazard map is used instead.
+
+## Sales history, code cases and state filings (added 2026-11-30)
+
+- **Sales:** every recorded conveyance per account from the Assessor sales file (date, deed type, price; plats and death certificates left out). Mortgage lender, loan amount and liens are not in any open data. The Clerk & Recorder search site disallows automated access (robots.txt), so those need a records request.
+- **Code cases:** City of Boulder Code Enforcement cases since 2018 (CC0), matched to the parcel the case point falls in, or by street address (97% matched). New map mode "Code cases" and a property-card tab.
+- **State filings:** Colorado Secretary of State filing history (Socrata `casm-dbbj`) for the matched entities: formation, annual reports, agent changes, delinquency, dissolution. Colorado does not publish members or managers; individual registered agents are not named on the public map. New graph evidence: entities formed within 7 days by the same registered agent (weight 1.0, max 20 per group).
+- `pipeline/fetch_sos_history.py` downloads the filing history; `pipeline/m4c_records.py` builds the tables.

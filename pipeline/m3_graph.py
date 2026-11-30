@@ -35,6 +35,15 @@ for r in sos.itertuples():
     if r.ma_full: ev[("sosmail", r.ma_full)].add(r.owner_key)
     if r.agent_person: ev[("agent_person", r.agent_person.upper() + "|" + (r.ag_full or ""))].add(r.owner_key)
     elif r.agent_org: ev[("agent_org", r.agent_org.upper())].add(r.owner_key)
+# batch formation: entities registered by the same agent within 7 days of each other (one organizer setting up several LLCs)
+bf = con.sql("""select m.owner_key, s.formdate, coalesce(upper(s.agent_person) || '|' || coalesce(upper(s.ag1),''), upper(s.agent_org)) ag
+                from owner_sos_ok m join sos s using(entityid) where s.formdate is not null
+                  and coalesce(s.agent_person, s.agent_org) is not null""").df().sort_values(["ag", "formdate"])
+_prev = (None, None); _bid = 0
+for r in bf.itertuples():
+    if r.ag != _prev[0] or (r.formdate - _prev[1]).days > 7: _bid += 1
+    ev[("batch", f"{r.ag}#{_bid}")].add(r.owner_key); _prev = (r.ag, r.formdate)
+BASE["batch"] = 1.0; MAXDEG["batch"] = 20
 # SOS principal/mailing address equal to another owner's assessor mailing address -> same node
 for (t, v), ks in list(ev.items()):
     if t in ("sosprin", "sosmail") and ("mail", v) in ev:
@@ -67,7 +76,7 @@ for (t, v), ks in ev.items():
         W[(idx[a], idx[b])] += w; WHY[(idx[a], idx[b])].add(t)
 print("evidence nodes", len(ev), "dropped hubs", dict(dropped))
 # an edge needs >=1.0 total weight; a single weak street/agent_org co-occurrence is not enough
-E = [(a, b, w) for (a, b), w in W.items() if w >= 1.0 and not (WHY[(a, b)] <= {"street", "agent_org"})]
+E = [(a, b, w) for (a, b), w in W.items() if w >= 1.0 and not (WHY[(a, b)] <= {"street", "agent_org", "batch"})]
 g = ig.Graph(n=len(own), edges=[(a, b) for a, b, _ in E]); g.es["weight"] = [w for *_, w in E]
 g.es["p"] = [1 - math.exp(-w) for *_, w in E]
 print("graph", g.vcount(), g.ecount())

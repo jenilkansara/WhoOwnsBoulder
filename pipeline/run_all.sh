@@ -7,6 +7,8 @@ python3 m3c_validate.py >> ../out/m3_log.txt
 python3 m4a_affordable.py
 python3 fetch_layers.py
 python3 m4b_property.py
+python3 fetch_sos_history.py  # SOS filing history for matched entities (rate-limited)
+python3 m4c_records.py
 python3 m4_build.py
 PRIVATE=1 python3 m4_build.py  # private, never published
 python3 m5_web.py

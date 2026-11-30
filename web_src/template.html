@@ -189,6 +189,8 @@ svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
 .chk { display: flex; gap: 6px; align-items: center; font-size: 12px; cursor: pointer; margin: 3px 0; }
 .badge { background: var(--c-hl); color: #fff; border-radius: 99px; font-size: 11px; padding: 0 6px; font-weight: 600; }
 /* property card */
+.ent { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; margin: 6px 0; }
+.ent .entn { font-weight: 600; } .ent .entm { color: var(--ink-2); font-size: 12px; margin: 2px 0 8px; }
 .ptabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 12px 0 10px; }
 .ptabs button { border: 1px solid var(--rule); background: var(--bg); border-radius: 99px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
 .ptabs button[aria-selected="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
@@ -239,7 +241,7 @@ svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
 <div class="app">
   <aside class="panel" aria-label="Portfolios and method">
     <div class="head">
-      <div class="brand">Who Owns Boulder<small>Who owns each home in Boulder County, what it is worth, its permits, rental license and wildfire hazard.</small></div>
+      <div class="brand">Who Owns Boulder<small>Who owns each home in Boulder County, what it is worth, its sales, permits, rental license, code cases and wildfire hazard.</small></div>
     </div>
     <div class="gsearch">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -327,7 +329,7 @@ const GROUPS = [
 const state = { hideAff: false, view: "portfolios", sel: null, hover: null, year: 2027, onlyPort: false, resOnly: true,
   sort: "units", hiddenOnly: false, q: "", shown: 40, mode: "owner", h: {}, pmReq: new Set(), streets: true, outline: true, sat: false,
   at: null, card: null, ptab: "overview", mapView: null, pendingOpen: null };
-let P = [], S = null, byId = new Map(), map = null, mapReady = false, ADDR = null, popup = null, pin = null;
+let ENT = null; let P = [], S = null, byId = new Map(), map = null, mapReady = false, ADDR = null, popup = null, pin = null;
 /* ---------- address search (individual owners are never named) ---------- */
 const ABBR = { STREET: "ST", AVENUE: "AVE", ROAD: "RD", DRIVE: "DR", LANE: "LN", COURT: "CT", CIRCLE: "CIR", PLACE: "PL", BOULEVARD: "BLVD", PARKWAY: "PKWY", HIGHWAY: "HWY", TRAIL: "TRL", TERRACE: "TER", WAY: "WAY", NORTH: "N", SOUTH: "S", EAST: "E", WEST: "W", APT: "#", UNIT: "#", STE: "#", SUITE: "#" };
 const normAddr = q => q.toUpperCase().replace(/[.,]/g, " ").split(/\s+/).filter(Boolean).map(w => ABBR[w] ?? w).join(" ").replace(/# /g, "#").replace(/(\d)(ST|ND|RD|TH)\b/g, "$1$2");
@@ -466,6 +468,13 @@ function acqChart(p) {
   }
   return s + `</svg>`;
 }
+function entTable(p) {
+  const E = p.ents.map(id => [id, ENT[id]]).filter(x => x[1]);
+  const ag = {}; E.forEach(([, e]) => { if (e.ag) ag[e.ag] = (ag[e.ag] || 0) + 1; });
+  const top = Object.entries(ag).sort((a, b) => b[1] - a[1])[0];
+  return `${top && top[1] > 1 ? `<p class="note" style="margin-top:0">${top[1]} of ${E.length} share the registered agent <b>${esc(agS(top[0]))}</b>.</p>` : ""}<div class="tablewrap"><table class="props"><thead><tr><th>Entity</th><th>Formed</th><th>Agent</th><th>Status</th></tr></thead><tbody>
+   ${E.map(([id, e]) => `<tr><td><a href="https://www.coloradosos.gov/biz/BusinessEntityDetail.do?masterFileId=${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(pretty(e.n))}</a></td><td>${e.f ? e.f.slice(0, 7) : "–"}</td><td>${e.ag ? esc(agS(e.ag)) : "–"}</td><td${/Delinquent|Noncompliant|Dissolved/i.test(e.s || "") ? ' style="color:var(--c-red)"' : ""}>${esc(e.s || "")}${e.ac ? ` <small style="color:var(--ink-3)">· ${e.ac} agent change${e.ac > 1 ? "s" : ""}</small>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+}
 function renderDetail(p) {
   const b = $("#body");
   const res = p.list.filter(x => x.res);
@@ -489,6 +498,7 @@ function renderDetail(p) {
     <div class="chips">${p.names.map(n => `<span>${esc(pretty(n))}</span>`).join("")}${p.n_person ? `<span>${p.n_person} individual name${p.n_person > 1 ? "s" : ""} (withheld)</span>` : ""}</div>
     <h3>Why these are linked</h3>
     ${ev.length ? `<ul class="ev">${ev.map(([k, v]) => `<li><span>${esc(k)}</span><b>${v} link${v > 1 ? "s" : ""}</b></li>`).join("")}</ul>` : `<p class="note" style="margin-top:0">One owner name holds every property here, so no linking was needed.</p>`}
+    ${p.ents && p.ents.length ? `<h3>State filings (${p.ents.length} ${p.ents.length > 1 ? "entities" : "entity"})</h3><div id="ents">${ENT ? entTable(p) : "<p class='note'>Loading…</p>"}</div>` : ""}
     <h3>Properties (${fmt(res.length)} homes${p.list.length > res.length ? `, ${p.list.length - res.length} other` : ""})</h3>
     <div class="tablewrap"><table class="props">
       <thead><tr><th>Address</th><th>Bought</th><th style="text-align:right">Price</th><th style="text-align:right">Units</th></tr></thead>
@@ -497,6 +507,7 @@ function renderDetail(p) {
     </table></div>
     <p class="note">Linked records point to a shared operator. They do not prove legal ownership. Confidence is the geometric mean of the strongest link chain inside the portfolio.</p>`;
   $("#back").addEventListener("click", () => select(null));
+  if (p.ents && p.ents.length && !ENT) loadEnt().then(() => { const el = $("#ents"); if (el && state.sel === p.id) el.innerHTML = entTable(p); });
   b.querySelectorAll(".props tbody tr").forEach(tr => tr.addEventListener("click", () => {
     const x = p.list[+tr.dataset.i]; if (x.x && map) map.flyTo({ center: [x.x, x.y], zoom: 16.5, speed: 1.4 });
   }));
@@ -589,6 +600,8 @@ function renderMethod() {
    <tr><td>Assessor building, land, value and mill-levy files (year built, size, rooms, lot, value, estimated tax)</td><td class="n">134,746 accounts</td></tr>
    <tr><td>Assessor permit file: City of Boulder, County and town permits, sorted into building, remodel, solar and ADU</td><td class="n">328,501 permits</td></tr>
    <tr><td>Boulder County Land Use wildfire hazard raster (60 m)</td><td class="n">4 classes</td></tr>
+   <tr><td>Colorado Secretary of State filing history for the ${fmt(Object.keys(ENT || {}).length || 5885)} matched entities: formation, annual reports, agent changes, delinquency, dissolution</td><td class="n">70,875 filings</td></tr>
+   <tr><td>City of Boulder code enforcement cases, 2018 to now (CC0); 97% matched to a parcel</td><td class="n">27,485 cases</td></tr>
    <tr><td>BRETSA street centerlines (Boulder County) for street names; 2026 county aerial photo</td><td class="n">37,883 streets</td></tr>
   </tbody></table>
   <h3>How it works</h3>
@@ -596,7 +609,7 @@ function renderMethod() {
    <li><b>Classify owners</b> as individual, trust, LLC, partnership, corporation, HOA or nonprofit, or government, using name rules.</li>
    <li><b>Normalize addresses</b> to USPS Publication 28 form with <code>usaddress</code> and <code>scourgify</code>, keeping suite and unit numbers.</li>
    <li><b>Match owners to state filings</b> with Splink, a Fellegi–Sunter model trained by EM. Blocking uses the normalized mailing address, the exact name, and the name prefix plus ZIP. A match needs a probability of at least 0.90 and name similarity of at least 0.92. That linked 6,009 of 10,251 company owners.</li>
-   <li><b>Build an evidence graph.</b> Two owners connect when they share a piece of evidence. Weights, strongest first: a multi-parcel deed or exact entity name (3.0), a “care of” contact, tax-bill mailing address or state filing mailing address (2.0), a filing principal address (1.5), a registered agent who is a person (1.2), and a registered-agent firm (0.5). Each weight is divided by log₂(1 + how many owners share it), and evidence shared by more than 25 to 150 owners is dropped. That keeps registered-agent firms and tax services from merging everything.</li>
+   <li><b>Build an evidence graph.</b> Two owners connect when they share a piece of evidence. Weights, strongest first: a multi-parcel deed or exact entity name (3.0), a “care of” contact, tax-bill mailing address or state filing mailing address (2.0), a filing principal address (1.5), a registered agent who is a person (1.2), entities formed within 7 days of each other by the same registered agent (1.0), and a registered-agent firm (0.5). Each weight is divided by log₂(1 + how many owners share it), and evidence shared by more than 25 to 150 owners is dropped. That keeps registered-agent firms and tax services from merging everything.</li>
    <li><b>Cluster</b> with Leiden (Constant Potts Model, resolution 0.15) on the weighted graph, not plain connected components. Confidence is the geometric mean of the edge probabilities, 1 − e<sup>−w</sup>, along the maximum spanning tree.</li>
    <li><b>Separate affordable housing.</b> A home counts as affordable if the assessor lists it as deed-restricted, if it matches a HUD tax-credit project by address or location, or if a nonprofit or public provider owns it, such as a housing authority, Thistle, Habitat or a community land trust. It gets its own color and is never mixed into the trust or company shares.</li>
    <li><b>Property layers.</b> Each parcel carries its oldest year built, value per home, permit kinds, rental license status and wildfire hazard. A home is a <i>likely unlicensed rental</i> only as an estimate: it is inside Boulder city limits, the owner's tax bill goes to another street address (a P.O. box in the same city does not count), and no license is on file for the account. ${window.__PRIVATE ? "" : "On this public map that flag is shown only for companies and non-family trusts. "}Estimated tax is assessed value times the tax area's mill levy, before credits.</li>
@@ -613,6 +626,8 @@ function renderMethod() {
   <ul><li>Only portfolios of 3 or more homes that include a company are listed.</li><li>Individuals' names and addresses, and family trust names, are never shown. Their parcels show only as a color.</li><li>Homebuilder inventory, HOAs and government land are left out of portfolios.</li></ul>
   <h3>Limits</h3>
   <ul><li>Deed PDFs and state filing PDFs, which name signers and organizers, were not crawled. The Secretary of State site uses bot checks, so the deed type and price from the sales file stand in for signer evidence.</li>
+  <li>Mortgage lenders, loan amounts and liens are only in the County Clerk &amp; Recorder's records. Its search site forbids automated access, so they need a records request.</li>
+  <li>Colorado does not publish LLC members or managers. Only the registered agent is listed, and organizers appear only in filed PDFs.</li>
   <li>The sales file has no buyer names, so the trend counts only homes still held by the buyer.</li>
   <li>The 200-cluster sample has machine labels so far. Hand labels are needed to report true precision.</li>
   <li>A shared mailing address can be a property manager or law firm, not an owner. Low-confidence portfolios deserve a second look.</li></ul>
@@ -622,6 +637,26 @@ function renderMethod() {
 /* ---------- property card ---------- */
 const RS = ["No license record", "Licensed rental", "License in process", "License expired or in enforcement", "Likely unlicensed rental (estimate)"];
 const FH = ["Not rated", "Low", "Moderate", "High", "Very high"];
+const DEED = { WD: "Warranty deed", WJ: "Warranty deed (joint tenancy)", SW: "Special warranty deed", SJ: "Special warranty deed (joint tenancy)", QD: "Quitclaim deed", QC: "Quitclaim deed", QJ: "Quitclaim deed (joint tenancy)" };
+const ETYPE = { DLLC: "Colorado LLC", FLLC: "Out-of-state LLC", DPC: "Colorado corporation", FPC: "Out-of-state corporation", DNC: "Colorado nonprofit", FNC: "Out-of-state nonprofit", DLP: "Colorado limited partnership", DLLP: "Colorado LLP", DLLLP: "Colorado LLLP", FLP: "Out-of-state partnership" };
+const CECL = ["No cases", "1 case", "2–4 cases", "5 or more", "Open case now"];
+const CECOL = () => [css("--c-person"), css("--q2"), css("--q4"), css("--q6"), css("--c-red")];
+const agS = a => !a ? a : /[a-z]/.test(a) ? a : pretty(a).replace(/\.$/, "");
+const isoD = s => s ? new Date(s + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "–";
+function entCard(id, full) {
+  const e = ENT && ENT[id]; if (!e) return "";
+  const st = e.s || "";
+  const bad = /Delinquent|Noncompliant|Dissolved|Withdrawn/i.test(st);
+  return `<div class="ent"><div class="entn">${esc(pretty(e.n))}</div>
+    <div class="entm">${esc(ETYPE[e.ty] || e.ty || "")}${e.j && e.j !== "CO" ? " · registered in " + esc(e.j) : ""} · <span style="color:${bad ? "var(--c-red)" : "inherit"}">${esc(st)}</span></div>
+    <div class="facts">${stat("Formed", isoD(e.f))}${stat("Last annual report", isoD(e.lr))}${stat("Registered agent", e.ag ? esc(agS(e.ag)) : "–")}${full && e.aa ? stat("Agent address", esc(e.aa)) : ""}
+    ${stat("Agent changes", fmt(e.ac || 0))}${stat("Delinquent or reinstated", e.dq ? fmt(e.dq) + "×" : "Never")}${e.dz ? stat("Dissolved", isoD(e.dz)) : ""}${full ? stat("Filings on record", fmt(e.nf || 0)) : ""}</div>
+    ${full ? `<p class="note" style="margin-top:6px"><a href="https://www.coloradosos.gov/biz/BusinessEntityDetail.do?masterFileId=${encodeURIComponent(id)}" target="_blank" rel="noopener">Open the state record</a> to see filed documents, which can name the organizer.</p>` : ""}</div>`;
+}
+function loadEnt() {
+  if (ENT) return Promise.resolve(ENT);
+  return (window.__EMBED && window.__EMBED.ent ? Promise.resolve(window.__EMBED.ent) : fetch("entities.json").then(r => r.json())).then(e => (ENT = e)).catch(() => (ENT = {}));
+}
 const PK = [[1, "Building", "New construction, additions, garages, demolition", "pb"], [2, "Remodel", "Remodels, basements, kitchens, baths, decks", "pr"], [4, "Solar", "Solar panels and PV systems", "ps"], [8, "ADU", "Accessory dwelling units", "pa"]];
 const ymdS = n => n ? String(n).replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3") : null;
 const mdy = n => { const s = ymdS(n); if (!s) return "–"; const [y, m, d] = s.split("-"); return new Date(+y, +m - 1, +d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); };
@@ -629,14 +664,15 @@ const usd = n => n ? "$" + Math.round(n).toLocaleString("en-US") : "–";
 const stat = (k, v) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`;
 function renderProperty() {
   const b = $("#body"), C = state.card;
-  if (!C) { b.innerHTML = `<div class="empty"><b>Pick a property</b>Click any parcel on the map, or search an address above, to see its owner, building facts, value and tax, permits, rental license and wildfire hazard.</div>`; return; }
+  if (!C) { b.innerHTML = `<div class="empty"><b>Pick a property</b>Click any parcel on the map, or search an address above, to see its owner, building facts, value and tax, sale history, permits, rental license, code cases and wildfire hazard.</div>`; return; }
   if (C.loading) { b.innerHTML = `<div class="empty"><b>Loading property…</b>Zooming in to read the parcel's records.</div>`; return; }
   if (!C.p) { b.innerHTML = `<div class="empty"><b>No parcel here</b>That spot is a street, open space or outside the county's parcel map. Try clicking inside a lot.</div>`; return; }
   const p = C.p, d = C.d || {}, ai = C.ai ?? (d.ai >= 0 ? d.ai : -1);
   const port = p.c >= 0 ? byId.get(p.c) : null;
   const title = ai >= 0 && ADDR ? prettyAddr(ADDR.a[ai]) : "Parcel without a street address";
   const multi = (d.n || 1) > 1;
-  const tabs = [["overview", "Overview"], ["value", "Value & tax"], ["permits", "Permits"], ["rental", "Rental"], ["risk", "Wildfire"]];
+  const tabs = [["overview", "Overview"], ["value", "Value & tax"], ["sales", "Sales"], ["permits", "Permits"], ["rental", "Rental"], ["code", "Code cases"], ["risk", "Wildfire"]];
+  if (d.en) tabs.splice(1, 0, ["entity", "Owner filing"]);
   const T = state.ptab;
   let body = "";
   if (T === "overview") {
@@ -648,6 +684,23 @@ function renderProperty() {
     body = `<div class="facts">${stat("Land value", usd(d.lv))}${stat("Building value", usd(d.bv))}${stat("Total actual value", usd(d.tv))}${stat("Estimated tax" + (d.ty ? ` (${d.ty})` : ""), usd(d.tx))}
       ${stat("Last sale", d.sd ? mdy(d.sd) : "–")}${stat("Sale price", usd(d.sp))}${stat("Current owner since", p.y || "–")}${stat("Value per home", VCL[p.v])}</div>
       <p class="note">Values are the Assessor's ${d.ty || 2026} actual values. Estimated tax is the assessed value times the tax area's mill levy, before credits and exemptions such as the senior homestead exemption. The bill can differ. Last sale is the latest deed with a price above $100.</p>`;
+  } else if (T === "sales") {
+    const rows = (d.sh || "").split(";").filter(Boolean).map(x => x.split("|"));
+    body = rows.length ? `<div class="tablewrap"><table class="props"><thead><tr><th>Recorded</th><th>Deed</th><th style="text-align:right">Price</th></tr></thead><tbody>
+      ${rows.map(([dd, k, pr]) => `<tr><td>${mdy(+dd)}</td><td>${DEED[k] ? DEED[k] : `<span title="Assessor deed code">${esc(k)}</span>`}</td><td class="n">${+pr > 100 ? usd(+pr) : `<span style="color:var(--ink-3)">${+pr ? "$" + pr : "$0"}</span>`}</td></tr>`).join("")}
+      </tbody></table></div>${d.nd > rows.length ? `<p class="note">Showing the latest ${rows.length} of ${fmt(d.nd)} recorded conveyances.</p>` : ""}` : `<p class="note">No conveyances on record for this account.</p>`;
+    body += `<p class="note">Source: Boulder County Assessor sales file (deed type, date, price), plats and death certificates left out. ${multi ? "Shown for one account on this parcel. " : ""}A $0 or nominal price usually means a transfer between related parties. Mortgage lender, loan amount and liens are recorded documents that are not in any open data file. They need a records request to the County Clerk &amp; Recorder.</p>`;
+  } else if (T === "code") {
+    const rows = (d.cl || "").split("~").filter(Boolean).map(x => x.split("|"));
+    body = `<p><span class="status"><i style="background:${CECOL()[p.ce >= 4 ? 4 : p.ce || 0]}"></i>${d.cn ? `${fmt(d.cn)} case${d.cn > 1 ? "s" : ""} since 2018${d.co ? `, ${d.co} open` : ""}` : "No code enforcement cases"}</span></p>
+      ${rows.length ? `<div class="tablewrap"><table class="props"><thead><tr><th>Opened</th><th>Issue</th><th>Status</th></tr></thead><tbody>
+      ${rows.map(([dd, c, t, o]) => `<tr><td>${dd ? mdy(+dd) : "–"}</td><td>${esc(t || c)}<br><small style="color:var(--ink-3)">${esc(c)}</small></td><td>${o === "O" ? `<b style="color:var(--c-red)">Open</b>` : "Closed"}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      ${d.cn > rows.length ? `<p class="note">Showing the latest ${rows.length} of ${fmt(d.cn)}.</p>` : ""}
+      <p class="note">${d.ic || d.cn ? "" : "Code enforcement data covers only the City of Boulder. "}Source: City of Boulder Code Enforcement cases, 2018 to now (open data, CC0), matched to the parcel the case point falls in, or by street address. Cases include trash, snow, weeds, obstructions and rental license violations. A case is a complaint or inspection, not a finding of fault.</p>`;
+  } else if (T === "entity") {
+    body = ENT ? entCard(d.en, true) || `<p class="note">No state filing found.</p>` : `<p class="note">Loading state filings…</p>`;
+    if (!ENT) loadEnt().then(() => { if (state.ptab === "entity") renderProperty(); });
+    body += `<p class="note">Source: Colorado Secretary of State business database and filing history (public domain). Colorado does not publish members or managers. The registered agent is the only person the state lists${window.__PRIVATE ? "" : ", and agents who are individuals are not named on this public map"}.</p>`;
   } else if (T === "permits") {
     body = `<div>${PK.map(([bit, lab, help, code]) => `<div class="prow"><i class="sw" style="background:${p.pm & bit ? PCOL()[bit] : "var(--rule)"}"></i><span>${lab}<br><small style="color:var(--ink-3)">${help}</small></span><b>${d[code] ? "last " + d[code] : p.pm & bit ? "yes" : "none"}</b></div>`).join("")}</div>
       <p class="note">${d.np ? `${fmt(d.np)} permits on record in total, including re-roofs, HVAC and windows. ` : "No permits on record. "}Source: the Assessor's permit file, which collects permits from the City of Boulder, Boulder County and the other towns. Solar and ADU permits are found by keywords in the permit text, so a few may be missed.</p>`;
@@ -713,11 +766,15 @@ const DIMS = {
   permit: { label: "Permits", expr: ["case", bit(8), 8, bit(4), 4, bit(1), 1, bit(2), 2, 0],
     classes: () => [[8, "ADU"], [4, "Solar"], [1, "Building or addition"], [2, "Remodel"], [0, "None of these"]].map(([id, l]) => ({ id, label: l, color: PCOL()[id] })), cnt: "pmtop",
     note: "Color shows one kind per parcel, in this order. Use the permit filter below to require several." },
+  code: { label: "Code cases", expr: ["case", [">=", ["get", "ce"], 4], 4, ["get", "ce"]],
+    classes: () => CECL.map((l, i) => ({ id: i, label: l, color: CECOL()[i] })),
+    count: () => { const L = S.layer_counts || {}, a = [0, 0, 0, 0, 0]; for (let i = 0; i < 8; i++) a[i >= 4 ? 4 : i] += L["ce" + i] || 0; return a; },
+    note: "City of Boulder code enforcement cases since 2018: trash, snow, weeds, obstructions, rental license and other violations. A case is a complaint, not a finding." },
   bought: { label: "Year bought", expr: ["step", ["get", "y"], 0, 1, 1, 1990, 2, 2000, 3, 2010, 4, 2015, 5, 2020, 6, 2023, 7],
     classes: () => { const r = RAMP(); return ["Unknown", "Before 1990", "1990s", "2000s", "2010–2014", "2015–2019", "2020–2022", "2023 and later"].map((l, i) => ({ id: i, label: l, color: i ? r[i - 1] : css("--c-person") })); },
     cnt: "y", note: "Date of the current owner's deed." }
 };
-const FILTER_DIMS = ["owner", "rent", "fire", "built", "value", "bought"];
+const FILTER_DIMS = ["owner", "rent", "code", "fire", "built", "value", "bought"];
 function hidden(dim) { return state.h[dim] || (state.h[dim] = new Set()); }
 function nFilters() { return Object.values(state.h).reduce((a, s) => a + s.size, 0) + state.pmReq.size + (state.onlyPort ? 1 : 0); }
 function buildModes() {
@@ -934,7 +991,7 @@ function initMap(src) {
 }
 
 /* ---------- selection + shareable URL ---------- */
-const DKEYS = { owner: "o", built: "b", value: "v", rent: "r", fire: "f", permit: "p", bought: "y" };
+const DKEYS = { owner: "o", built: "b", value: "v", rent: "r", fire: "f", permit: "p", bought: "y", code: "c" };
 function setHash() {
   const q = new URLSearchParams();
   if (state.view !== "portfolios") q.set("v", state.view);

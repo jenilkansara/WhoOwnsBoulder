@@ -58,8 +58,25 @@ for r in ev.itertuples():
     for t in r.why.split(","): evc[r.cluster][t] += 1
 EVLABEL = {"mail": "Same tax-bill mailing address", "street": "Same mailing street address", "sosprin": "State filing principal address",
            "sosmail": "State filing mailing address", "agent_person": "Same registered agent (a person)", "agent_org": "Same registered-agent firm",
-           "co": "Same 'care of' contact", "co_mgr": "Same property manager on tax bill", "deed": "Bought on the same deed", "name": "Same entity name"}
+           "co": "Same 'care of' contact", "co_mgr": "Same property manager on tax bill", "deed": "Bought on the same deed", "name": "Same entity name",
+           "batch": "Formed within a week by the same registered agent"}
 rl = con.sql("""select BOCOTAX strap, count(*) n from raw_rental where LICENSESTATUS ilike 'issued%' group by 1""").df().set_index("strap").n.to_dict()
+def ymd(x): return None if x is None or str(x) in ("NaT", "None", "nan", "<NA>") else str(x)[:10]
+# ---- state business filings (Colorado SOS) per matched entity; agent names that are individuals are withheld publicly
+ent = con.sql("""select e.*, (select first(owner_key) from owner_sos_ok o where o.entityid=e.entityid) owner_key from sos_ent e""").df()
+ENTS = {}
+for r in ent.itertuples():
+    person_agent = isinstance(r.agent_person, str) and r.agent_person.strip()
+    ag = (r.agent_person.title() if person_agent else None) if PRIVATE else ("An individual (name withheld)" if person_agent else None)
+    if not ag and isinstance(r.agent_org, str): ag = r.agent_org
+    ENTS[r.entityid] = {k: v for k, v in {"n": r.entityname, "ty": r.entitytype, "s": r.entitystatus, "f": ymd(r.formdate), "j": r.juris if isinstance(r.juris, str) else None,
+        "ag": ag, "aa": (r.agent_addr.title() if isinstance(r.agent_addr, str) and (PRIVATE or not person_agent) else None),
+        "lr": ymd(r.last_report), "ac": int(r.agent_changes or 0), "dq": int(r.delinq_events or 0), "dz": ymd(r.dissolved), "nf": int(r.n_filings or 0)}.items() if v not in (None, "", 0)}
+ent_of_owner = dict(con.sql("select owner_key, first(entityid) from owner_sos_ok group by 1").fetchall())
+ent_of_strap = {s_: ent_of_owner[o] for s_, o in con.sql("select strap, owner_key from strap_owner").fetchall() if o in ent_of_owner}
+ents_of_cluster = collections.defaultdict(list)
+for k_, c_ in con.sql("select owner_key, cluster from owner_cluster").fetchall():
+    if k_ in ent_of_owner and ent_of_owner[k_] in ENTS: ents_of_cluster[c_].append(ent_of_owner[k_])
 ports = []
 for cid, g in po[po.cluster.isin(shown)].groupby("cluster"):
     m = meta.loc[cid]
@@ -87,6 +104,7 @@ for cid, g in po[po.cluster.isin(shown)].groupby("cluster"):
                   "first": str(m.first_acq)[:10], "last": str(m.last_acq)[:10], "city": m.main_city.title() if m.main_city else "",
                   "hq": hq.most_common(1)[0][0] if hq else "", "evidence": {EVLABEL[k]: v for k, v in evc[cid].most_common()},
                   "rentals": int(sum(p["rl"] for p in parcels)),
+                  "ents": sorted(set(ents_of_cluster.get(cid, [])), key=lambda e: ENTS[e].get("f") or "")[:60],
                   "aff": sum(1 for p in parcels if p["af"] and p["res"]), "lihtc": sorted({n for p in parcels if p["lh"] for n in p["lh"].split("; ")}),
                   "list": parcels})
 ports.sort(key=lambda p: (-p["units"], -p["parcels"]))
@@ -96,6 +114,8 @@ def _clean(o):
     if isinstance(o, list): return [_clean(v) for v in o]
     return o
 ports = _clean(ports)
+json.dump(_clean(ENTS), open(f"{OUT}/entities.json", "w"), separators=(",", ":"), default=str)
+print("entities", len(ENTS), "MB", os.path.getsize(f"{OUT}/entities.json") / 1e6)
 json.dump(ports, open(f"{OUT}/portfolios.json", "w"), separators=(",", ":"), allow_nan=False)
 print("portfolios", len(ports), "json MB", os.path.getsize(f"{OUT}/portfolios.json") / 1e6)
 
@@ -147,6 +167,8 @@ print("addresses", len(addr["a"]), "MB", os.path.getsize(f"{OUT}/addresses.json"
 # ---- property layers (assessor facts, permits, rental licenses, wildfire hazard) + street labels -> one PMTiles
 import pandas as pd, numpy as np
 pr = con.sql("""select p.*, a.owner_name, f.fire, l.lst from prop p join accounts a on a.strap=p.strap left join p_fire f on f.parcelno=p.parcelno left join p_permit_list l on l.strap=p.strap""").df()
+CODE = con.sql("select * from p_code").df().set_index("parcelno").to_dict("index")
+DEEDS = {s_: (n_, list(l_)) for s_, n_, l_ in con.sql("select strap, n_deeds, deeds from p_sales_hist").fetchall()}
 for _c in ["built", "lic_units", "units", "sqft", "beds", "baths", "stories", "lot_sqft", "acres", "land_val", "bld_val", "total_val", "tax_est",
            "tax_yr", "sale_price", "fire", "pm", "n_permits", "rent", "absentee", "in_city"]:
     pr[_c] = pd.to_numeric(pr[_c].astype(object).where(pr[_c].notna(), None), errors="coerce").astype(float)
@@ -181,13 +203,16 @@ first_of = pr.groupby("parcelno").strap.first().to_dict()
 details = []
 for k, f in enumerate(feats):
     pn = f["_pn"]; A = AG.get(pn); P = f["properties"]
-    if A is None: P.update(yb=0, v=0, rs=0, pm=0, fh=0); continue
+    if A is None: P.update(yb=0, v=0, rs=0, pm=0, fh=0, ce=0); continue
     main = ROW.get(f["_strap"]) or ROW[first_of[pn]]; mstrap = f["_strap"] if f["_strap"] in ROW else first_of[pn]
     rs = 4 if A["flg"] else 1 if A["lic"] else 2 if A["lpr"] else 3 if A["lex"] else 0
     tv = float(num(A["tv"]))
     vpu = tv / max(num(A["un"]), 1) if num(A["un"]) else tv  # assessed value per home, bucketed for styling (exact value is in layer d)
     vc = 0 if not tv else 1 + sum(vpu >= b for b in (250e3, 500e3, 750e3, 1e6, 1.5e6, 2.5e6))
-    P.update(yb=int(num(A["yb"])), v=int(vc), rs=rs, pm=int(A["pm"]), fh=int(num(A["fh"])))
+    C = CODE.get(pn)
+    ce = 0 if not C else (1 if C["n_code"] == 1 else 2 if C["n_code"] <= 4 else 3) + (4 if C["n_open"] else 0)
+    P.update(yb=int(num(A["yb"])), v=int(vc), rs=rs, pm=int(A["pm"]), fh=int(num(A["fh"])), ce=int(ce))
+    DH = DEEDS.get(mstrap)
     sale = sale_last.get(pn)
     perms_all = sorted(perm_of.get(pn, []), key=lambda p: p["d"], reverse=True)
     show_abs = PRIVATE or not main["priv"]
@@ -199,6 +224,9 @@ for k, f in enumerate(feats):
          **{code: (int(str(A[col])[:4]) if ymd(A[col]) else 0) for col, code in (("pb", "pb"), ("pr_", "pr"), ("ps", "ps"), ("pa", "pa"))},
          "np": int(num(A["np_"])), "lic": int(A["lic"]), "lpr": int(A["lpr"]), "lex": int(A["lex"]), "flg": int(A["flg"]),
          "lu": int(num(A["lu"])), "le": int(ymd(A["le"]).replace("-", "")) if ymd(A["le"]) else None, "lt": ltypes.get(pn, ""),
+         "nd": DH[0] if DH else 0, "sh": ";".join(DH[1]) if DH else "",
+         "cn": int(C["n_code"]) if C else 0, "co": int(C["n_open"]) if C else 0, "cl": "~".join(C["code_lst"]) if C else "",
+         "en": ent_of_strap.get(mstrap, ""),
          "ic": int(bool(main["in_city"])), "ab": int(bool(main["absentee"])) if show_abs and main["absentee"] == main["absentee"] else -1}
     d = {a: b for a, b in d.items() if b not in (None, "", 0, 0.0, "[]") or a == "ai"}
     details.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": list(cent.get(pn, (0, 0)))}, "properties": d})
@@ -226,7 +254,7 @@ cnt = collections.Counter()
 for f in feats:
     P = f["properties"]
     if not P["r"]: continue
-    cnt[("rs", P["rs"])] += 1; cnt[("fh", P["fh"])] += 1; cnt[("v", P["v"])] += 1
+    cnt[("ce", P["ce"])] += 1; cnt[("rs", P["rs"])] += 1; cnt[("fh", P["fh"])] += 1; cnt[("v", P["v"])] += 1
     import bisect
     cnt[("yb", 0 if not P["yb"] else bisect.bisect_right([1940, 1960, 1980, 2000, 2015], P["yb"]) + 1)] += 1
     cnt[("y", 0 if not P["y"] else bisect.bisect_right([1990, 2000, 2010, 2015, 2020, 2023], P["y"]) + 1)] += 1
