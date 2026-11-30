@@ -5,4 +5,9 @@ python3 m3_graph.py > ../out/m3_log.txt
 python3 m3b_portfolios.py >> ../out/m3_log.txt
 python3 m3c_validate.py >> ../out/m3_log.txt
 python3 m4a_affordable.py
+python3 fetch_layers.py
+python3 m4b_property.py
+python3 m4_build.py
+PRIVATE=1 python3 m4_build.py  # private, never published
+python3 m5_web.py
 echo DONE

@@ -1,0 +1,997 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Who Owns Boulder</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>/*MAPLIBRE_CSS*/</style>
+<style>
+/* Layout: full-bleed parcel map with a docked side panel (bottom sheet on phones). Parcel fabric is the basemap. */
+:root {
+  --bg: #f3f4f1; --panel: #fbfbf9; --ink: #1c211f; --ink-2: #5a625e; --ink-3: #8a918d; --rule: #dfe2dc;
+  --map-ground: #e6e8e3; --parcel-line: #c9cdc6;
+  --c-person: #c3c8c2; --c-trust: #257de0; --c-company: #f47230; --c-other: #00b894; --c-misc: #8e9790; --c-hl: #6a4ce2;
+  --chip: #eceee9; --focus: #6a4ce2;
+  --q1: #cce3fd; --q2: #9dc8f7; --q3: #6aabf1; --q4: #338ced; --q5: #2370cd; --q6: #1757ac; --q7: #0e3d7e;
+  --h1: #f6d37a; --h2: #f2a03d; --h3: #e0592a; --h4: #a8201a;
+  --c-yellow: #f2a600; --c-red: #ec4647; --c-violet: #6a4ce2; --street: #ffffff;
+  --good: #2b8a3e; --warn: #b26b00; --low: #c92a2a;
+  --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #171c1a; --ink: #e9ece9; --ink-2: #a8b0ac; --ink-3: #78817c; --rule: #2a312e;
+  --map-ground: #0e1211; --parcel-line: #26302c;
+  --c-person: #3b4440; --c-trust: #338ced; --c-company: #e76624; --c-other: #00a888; --c-misc: #66706b; --c-hl: #9887ef;
+  --chip: #222927; --focus: #9887ef; --good: #51cf66; --warn: #f0a92e; --low: #ff6b6b; color-scheme: dark;
+  --q1: #1757ac; --q2: #1b64be; --q3: #2370cd; --q4: #338ced; --q5: #6aabf1; --q6: #9dc8f7; --q7: #cce3fd;
+  --h1: #8a6a1c; --h2: #c27a1e; --h3: #e0592a; --h4: #ff5a4a;
+  --c-yellow: #d28e05; --c-red: #eb6263; --c-violet: #9887ef; --street: #2b3430;
+ } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #171c1a; --ink: #e9ece9; --ink-2: #a8b0ac; --ink-3: #78817c; --rule: #2a312e;
+  --map-ground: #0e1211; --parcel-line: #26302c;
+  --c-person: #3b4440; --c-trust: #338ced; --c-company: #e76624; --c-other: #00a888; --c-misc: #66706b; --c-hl: #9887ef;
+  --chip: #222927; --focus: #9887ef; --good: #51cf66; --warn: #f0a92e; --low: #ff6b6b; color-scheme: dark;
+  --q1: #1757ac; --q2: #1b64be; --q3: #2370cd; --q4: #338ced; --q5: #6aabf1; --q6: #9dc8f7; --q7: #cce3fd;
+  --h1: #8a6a1c; --h2: #c27a1e; --h3: #e0592a; --h4: #ff5a4a;
+  --c-yellow: #d28e05; --c-red: #eb6263; --c-violet: #9887ef; --street: #2b3430;
+ }
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.45; overflow: hidden; }
+* { box-sizing: border-box; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.app { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(340px, 400px) 1fr; }
+#map { position: relative; min-width: 0; background: var(--map-ground); }
+.panel { background: var(--panel); border-right: 1px solid var(--rule); display: flex; flex-direction: column; min-height: 0; min-width: 0;
+  padding-top: env(safe-area-inset-top, 0px); padding-left: env(safe-area-inset-left, 0px); }
+.head { padding: 16px 18px 10px; display: grid; gap: 4px; }
+.brand { font-family: var(--f-display); font-weight: 800; font-size: 26px; letter-spacing: -0.01em; line-height: 1.05; text-wrap: balance; }
+.brand small { display: block; font-family: var(--f-body); font-weight: 400; font-size: 13px; color: var(--ink-2); letter-spacing: 0; margin-top: 6px; }
+.tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--rule); }
+.tab { background: none; border: 0; padding: 10px 10px 9px; cursor: pointer; color: var(--ink-2); font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.body { overflow-y: auto; min-height: 0; flex: 1; padding: 14px 18px 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.kpi b { display: block; font-family: var(--f-display); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi span { color: var(--ink-2); font-size: 12px; line-height: 1.3; display: block; }
+.search { width: 100%; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ctrls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0 8px; font-size: 12px; color: var(--ink-2); }
+.ctrls select { padding: 4px 6px; border: 1px solid var(--rule); border-radius: 5px; background: var(--bg); }
+.ctrls label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+ol.board { list-style: none; margin: 0; padding: 0; }
+.board li { display: grid; grid-template-columns: 28px 1fr auto; gap: 4px 10px; padding: 9px 6px; border-bottom: 1px solid var(--rule); cursor: pointer; border-radius: 4px; }
+.board li:hover, .board li:focus-visible { background: var(--chip); }
+.rank { font-family: var(--f-mono); color: var(--ink-3); font-size: 12px; padding-top: 2px; }
+.pname { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.psub { grid-column: 2 / 4; color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pnum { font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.pnum small { display: block; color: var(--ink-3); font-size: 11px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid currentColor; font-weight: 500; white-space: nowrap; }
+.pill.high { color: var(--good); } .pill.med { color: var(--warn); } .pill.low { color: var(--low); }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.cap2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); margin: 10px 0 4px; }
+.addrlist { list-style: none; margin: 0 0 6px; padding: 0; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.addrlist li { padding: 7px 10px; cursor: pointer; display: grid; gap: 1px; border-bottom: 1px solid var(--rule); }
+.addrlist li:last-child { border-bottom: 0; }
+.addrlist li:hover, .addrlist li:focus-visible { background: var(--chip); }
+.addrlist li span { font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
+.more { margin: 12px auto 0; display: block; background: var(--chip); border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+/* detail */
+.back { background: none; border: 0; padding: 0; color: var(--ink-2); cursor: pointer; font-size: 13px; margin-bottom: 8px; }
+.dname { font-family: var(--f-display); font-weight: 700; font-size: 22px; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
+.dmeta { color: var(--ink-2); font-size: 13px; margin: 4px 0 12px; }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 14px; margin: 12px 0 16px; }
+.stat span { display: block; font-size: 11px; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.stat b { font-family: var(--f-mono); font-weight: 500; font-size: 15px; font-variant-numeric: tabular-nums; }
+h3 { font-family: var(--f-display); font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); margin: 18px 0 8px; font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips span { background: var(--chip); padding: 3px 8px; border-radius: 4px; font-size: 12px; overflow-wrap: anywhere; }
+.ev { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ev li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.ev li b { font-family: var(--f-mono); font-weight: 400; color: var(--ink-2); }
+table.props { width: 100%; border-collapse: collapse; font-size: 12px; }
+.props th { text-align: left; font-weight: 500; color: var(--ink-3); padding: 4px 4px; border-bottom: 1px solid var(--rule); position: sticky; top: -14px; background: var(--panel); }
+.props td { padding: 6px 4px; border-bottom: 1px solid var(--rule); vertical-align: top; font-variant-numeric: tabular-nums; }
+.props tr { cursor: pointer; } .props tbody tr:hover { background: var(--chip); }
+.props td.n { text-align: right; font-family: var(--f-mono); white-space: nowrap; }
+.tag { font-size: 10px; padding: 0 4px; border-radius: 3px; background: var(--chip); color: var(--ink-2); margin-left: 4px; white-space: nowrap; }
+.tablewrap { overflow-x: auto; }
+.note { font-size: 12px; color: var(--ink-2); background: var(--chip); border-radius: 6px; padding: 8px 10px; margin-top: 12px; }
+/* charts */
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+svg.chart text { fill: var(--ink-2); font-family: var(--f-body); font-size: 11px; }
+svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
+.tip { position: fixed; pointer-events: none; z-index: 30; background: var(--ink); color: var(--panel); font-size: 12px; padding: 6px 8px; border-radius: 5px; max-width: 240px; line-height: 1.35; }
+.legendrow { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); margin: 6px 0; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.prose p, .prose li { max-width: 62ch; color: var(--ink); }
+.prose p { margin: 0 0 10px; }
+.prose ol, .prose ul { padding-left: 18px; margin: 0 0 10px; }
+.prose li { margin-bottom: 6px; }
+.prose code { font-family: var(--f-mono); font-size: 12px; background: var(--chip); padding: 0 3px; border-radius: 3px; }
+.prose a { color: var(--c-hl); }
+.mtable { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0 12px; }
+.mtable td, .mtable th { border-bottom: 1px solid var(--rule); padding: 5px 4px; text-align: left; vertical-align: top; }
+.mtable td.n { text-align: right; font-family: var(--f-mono); }
+/* map overlay controls */
+.mapui { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; pointer-events: none;
+  padding-right: env(safe-area-inset-right, 0px); }
+.card { pointer-events: auto; background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.12); }
+.legend { display: grid; gap: 4px; }
+.legend button { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 2px 0; cursor: pointer; font-size: 12px; text-align: left; }
+.legend button[aria-pressed="false"] { opacity: 0.4; text-decoration: line-through; }
+.legend .sw { width: 14px; height: 14px; margin: 0; }
+.legend .cap { font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+.timecard { flex: 1; min-width: 240px; max-width: 520px; }
+.timecard .row { gap: 10px; flex-wrap: nowrap; }
+.timecard input[type=range] { flex: 1; min-width: 0; accent-color: var(--c-hl); }
+.play { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--rule); background: var(--bg); cursor: pointer; flex: none; display: grid; place-items: center; }
+.yr { font-family: var(--f-mono); font-size: 18px; font-variant-numeric: tabular-nums; min-width: 3.2em; }
+.timecard .lbl { font-size: 11px; color: var(--ink-2); }
+.toggles { display: flex; gap: 12px; font-size: 12px; margin-top: 6px; color: var(--ink-2); flex-wrap: wrap; }
+.toggles label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; z-index: 6; pointer-events: none; }
+.loading .card { font-size: 13px; color: var(--ink-2); }
+.bar { height: 4px; background: var(--rule); border-radius: 2px; margin-top: 6px; overflow: hidden; width: 200px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--c-hl); transition: width 0.2s; }
+.maplibregl-popup-content { background: var(--panel); color: var(--ink); border-radius: 6px; padding: 8px 10px; font-family: var(--f-body); font-size: 12px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.2); }
+.maplibregl-popup-tip { border-top-color: var(--panel) !important; border-bottom-color: var(--panel) !important; }
+.maplibregl-ctrl-group { background: var(--panel); } .maplibregl-ctrl-group button { filter: none; }
+:root[data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); } }
+.maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--panel) 80%, transparent) !important; color: var(--ink-2); }
+.maplibregl-ctrl-attrib a { color: var(--ink-2); }
+/* global search */
+.gsearch { position: relative; padding: 0 18px 10px; }
+.gsearch .search { padding-left: 32px; }
+.gsearch svg { position: absolute; left: 28px; top: 11px; width: 15px; height: 15px; stroke: var(--ink-3); fill: none; stroke-width: 2; pointer-events: none; }
+.gres { position: absolute; left: 18px; right: 18px; top: 42px; z-index: 20; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.16); max-height: 60vh; overflow-y: auto; }
+.gres .addrlist { border: 0; margin: 0; }
+.gres .cap2 { margin: 8px 10px 2px; }
+/* layers + filters card (top-left of map) */
+.layers { position: absolute; z-index: 6; top: 10px; left: 10px; width: 292px; max-height: calc(100% - 140px); overflow-y: auto; pointer-events: auto; padding: 0; }
+.layers > summary { list-style: none; cursor: pointer; padding: 9px 12px; font-weight: 600; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.layers > summary::-webkit-details-marker, #fsec > summary::-webkit-details-marker { display: none; }
+#fsec > summary { list-style: none; }
+.layers > summary .chev { transition: transform .15s; color: var(--ink-3); }
+.layers[open] > summary .chev { transform: rotate(180deg); }
+.layers .sec { padding: 4px 12px 10px; border-top: 1px solid var(--rule); }
+.layers .cap { font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; margin: 8px 0 6px; display: flex; justify-content: space-between; align-items: center; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.modes button { text-align: left; border: 1px solid var(--rule); background: var(--bg); border-radius: 6px; padding: 6px 8px; cursor: pointer; font-size: 12px; line-height: 1.25; }
+.modes button[aria-pressed="true"] { border-color: var(--ink); background: var(--chip); font-weight: 600; }
+.lg { display: grid; gap: 2px; }
+.lg button { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: center; background: none; border: 0; padding: 3px 2px; cursor: pointer; font-size: 12px; text-align: left; border-radius: 4px; }
+.lg button:hover { background: var(--chip); }
+.lg button[aria-pressed="false"] { opacity: 0.38; }
+.lg button[aria-pressed="false"] span:nth-child(2) { text-decoration: line-through; }
+.lg .sw { width: 14px; height: 14px; margin: 0; }
+.lg small { color: var(--ink-3); font-family: var(--f-mono); font-size: 11px; }
+.lgnote { font-size: 11px; color: var(--ink-3); margin-top: 4px; line-height: 1.35; }
+.fgrp { margin-bottom: 8px; }
+.fgrp > span { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
+.fchips { display: flex; flex-wrap: wrap; gap: 4px; }
+.fchips button { font-size: 11px; border: 1px solid var(--rule); background: var(--bg); border-radius: 99px; padding: 2px 8px; cursor: pointer; }
+.fchips button { display: inline-flex; gap: 5px; align-items: center; }
+.fchips button i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.fchips button[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
+#pmreq button[aria-pressed="false"] { opacity: 1; text-decoration: none; }
+#pmreq button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.frange { display: flex; gap: 6px; align-items: center; font-size: 12px; }
+.frange select { padding: 3px 4px; border: 1px solid var(--rule); border-radius: 5px; background: var(--bg); font-size: 12px; }
+.linkbtn { background: none; border: 0; color: var(--c-hl); cursor: pointer; font-size: 12px; padding: 0; text-transform: none; letter-spacing: 0; }
+.chk { display: flex; gap: 6px; align-items: center; font-size: 12px; cursor: pointer; margin: 3px 0; }
+.badge { background: var(--c-hl); color: #fff; border-radius: 99px; font-size: 11px; padding: 0 6px; font-weight: 600; }
+/* property card */
+.ptabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 12px 0 10px; }
+.ptabs button { border: 1px solid var(--rule); background: var(--bg); border-radius: 99px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.ptabs button[aria-selected="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 6px 0 12px; }
+.facts .stat b { font-size: 14px; }
+.hzbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 8px 0 4px; }
+.hzbar i { height: 10px; border-radius: 2px; opacity: 0.25; }
+.hzbar i.on { opacity: 1; outline: 2px solid var(--ink); outline-offset: 1px; }
+.empty { color: var(--ink-2); padding: 20px 0; }
+.empty b { display: block; color: var(--ink); font-family: var(--f-display); font-size: 18px; margin-bottom: 6px; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.status i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.prow { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.prow b { font-family: var(--f-mono); font-weight: 500; }
+.tip .tt { display: grid; grid-template-columns: auto auto; gap: 0 10px; margin-top: 4px; }
+.tip .tt span { opacity: 0.7; }
+.layersbtn { display: none; }
+/* phone: map on top, panel as bottom sheet */
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 52% 48%; }
+  #map { grid-row: 1; }
+  .panel { grid-row: 2; border-right: 0; border-top: 1px solid var(--rule); padding-top: 0; padding-right: env(safe-area-inset-right, 0px); }
+  .head { padding: 10px max(16px, env(safe-area-inset-left, 0px)) 4px; }
+  .brand { font-size: 20px; } .brand small { display: none; }
+  .body { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .mapui { left: 8px; right: 8px; bottom: 8px; }
+  .legend .cap, .legend > div:last-child { display: none; }
+  .legendcard { padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 2px 10px; flex: 1 1 100%; }
+  .legend button { font-size: 11px; gap: 5px; }
+  .legend .sw { width: 10px; height: 10px; }
+  .timecard { flex: 1 1 100%; max-width: none; }
+  .timecard .lbl { display: none; }
+  .timecard { min-width: 0; padding: 6px 8px; }
+  .toggles { display: none; }
+  .gsearch { padding: 0 max(16px, env(safe-area-inset-left, 0px)) 6px; }
+  .gsearch svg { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 10px); }
+  .gres { left: 16px; right: 16px; }
+  .layers { top: 8px; left: 8px; width: auto; max-width: calc(100% - 64px); max-height: calc(100% - 90px); }
+  .layers:not([open]) { width: auto; }
+  .layers[open] { right: 52px; }
+  .modes { grid-template-columns: 1fr 1fr 1fr; }
+  .maplibregl-ctrl-scale { display: none; }
+  .mapui { right: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="app">
+  <aside class="panel" aria-label="Portfolios and method">
+    <div class="head">
+      <div class="brand">Who Owns Boulder<small>Who owns each home in Boulder County, what it is worth, its permits, rental license and wildfire hazard.</small></div>
+    </div>
+    <div class="gsearch">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input class="search" id="gq" type="search" placeholder="Search an address, LLC or company" autocomplete="off" aria-label="Search addresses and portfolios" aria-controls="gres">
+      <div class="gres" id="gres" hidden></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-portfolios" aria-selected="true" data-view="portfolios">Portfolios</button>
+      <button class="tab" role="tab" id="tab-property" aria-selected="false" data-view="property">Property</button>
+      <button class="tab" role="tab" id="tab-trends" aria-selected="false" data-view="trends">Trends</button>
+      <button class="tab" role="tab" id="tab-method" aria-selected="false" data-view="method">Method</button>
+    </div>
+    <div class="body" id="body"></div>
+  </aside>
+  <main id="map" aria-label="Parcel map of Boulder County colored by owner type">
+    <div class="loading" id="loading"><div class="card">Loading 131,000 parcels…<div class="bar"><i id="loadbar"></i></div></div></div>
+    <details class="card layers" id="layers" open>
+      <summary><span>Layers &amp; filters <span class="badge" id="fcount" hidden></span></span><span class="chev" aria-hidden="true">▾</span></summary>
+      <div class="sec">
+        <div class="cap">Color parcels by</div>
+        <div class="modes" id="modes"></div>
+        <div class="cap"><span id="lgtitle">Legend</span><span style="text-transform:none;letter-spacing:0">tap to hide</span></div>
+        <div class="lg" id="lg"></div>
+        <div class="lgnote" id="lgnote"></div>
+      </div>
+      <details class="sec" id="fsec">
+        <summary class="cap" style="cursor:pointer"><span>Filters ▾</span><button class="linkbtn" id="freset" hidden>Reset all</button></summary>
+        <div id="filters"></div>
+      </details>
+      <div class="sec">
+        <div class="cap">Map</div>
+        <label class="chk"><input type="checkbox" id="ov-streets" checked> Street names</label>
+        <label class="chk"><input type="checkbox" id="ov-outline" checked> Parcel outlines</label>
+        <label class="chk" id="ov-sat-wrap"><input type="checkbox" id="ov-sat"> Aerial photo (2026, needs internet)</label>
+      </div>
+    </details>
+    <div class="mapui">
+      <div class="card timecard">
+        <div class="row">
+          <button class="play" id="play" aria-label="Play acquisitions over time">▶</button>
+          <div class="yr" id="yr">All</div>
+          <input type="range" id="year" min="1990" max="2027" step="1" value="2027" aria-label="Show holdings acquired up to this year">
+        </div>
+        <div class="lbl" id="yrlbl">Showing all current holdings. Drag to see when each was bought.</div>
+        <div class="toggles">
+          <label><input type="checkbox" id="onlyport"> Only tracked portfolios</label>
+          <label><input type="checkbox" id="resonly" checked> Homes only</label>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>/*GLYPHS*/</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const fmt = n => n == null ? "–" : n.toLocaleString("en-US");
+const money = n => !n ? "–" : n >= 1e9 ? "$" + (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? "$" + (n / 1e6).toFixed(1) + "M" : "$" + Math.round(n / 1e3) + "K";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const KEEP = new Set(["LLC", "LP", "LLLP", "LLP", "INC", "II", "III", "IV", "VI", "VII", "VIII", "IX", "XI", "SPE", "REIT", "USA", "CO", "NA", "LTD", "ET", "AL", "HOA", "SFR", "ACC", "BHP", "RRE", "LLJ", "MHP"]);
+function pretty(n) {
+  if (!n) return n;
+  if (/\sTHE$/i.test(n)) n = "THE " + n.replace(/\s+THE$/i, "");
+  return n.split(/(\s+|\/|-)/).map(w => {
+    const u = w.toUpperCase();
+    if (KEEP.has(u)) return u === "ET" ? "et" : u === "AL" ? "al" : u;
+    if (/\d/.test(w)) return w.toUpperCase().replace(/(\d)(ST|ND|RD|TH)\b/, (m, d, s) => d + s.toLowerCase());
+    if (w.length <= 3 && !/[AEIOUY]/.test(u)) return u;
+    return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+  }).join("");
+}
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const TYPES = ["Individual", "Trust", "LLC", "Partnership", "Corporation", "HOA or nonprofit", "Government", "Unknown", "Affordable housing"];
+const GROUPS = [
+  { key: "person", label: "Individuals", types: [0, 7], color: "--c-person" },
+  { key: "trust", label: "Trusts", types: [1], color: "--c-trust" },
+  { key: "company", label: "LLCs, partnerships, corporations", types: [2, 3, 4], color: "--c-company" },
+  { key: "aff", label: "Affordable housing", types: [8], color: "--c-other" },
+  { key: "other", label: "HOAs, nonprofits, public", types: [5, 6], color: "--c-misc" }
+];
+const state = { hideAff: false, view: "portfolios", sel: null, hover: null, year: 2027, onlyPort: false, resOnly: true,
+  sort: "units", hiddenOnly: false, q: "", shown: 40, mode: "owner", h: {}, pmReq: new Set(), streets: true, outline: true, sat: false,
+  at: null, card: null, ptab: "overview", mapView: null, pendingOpen: null };
+let P = [], S = null, byId = new Map(), map = null, mapReady = false, ADDR = null, popup = null, pin = null;
+/* ---------- address search (individual owners are never named) ---------- */
+const ABBR = { STREET: "ST", AVENUE: "AVE", ROAD: "RD", DRIVE: "DR", LANE: "LN", COURT: "CT", CIRCLE: "CIR", PLACE: "PL", BOULEVARD: "BLVD", PARKWAY: "PKWY", HIGHWAY: "HWY", TRAIL: "TRL", TERRACE: "TER", WAY: "WAY", NORTH: "N", SOUTH: "S", EAST: "E", WEST: "W", APT: "#", UNIT: "#", STE: "#", SUITE: "#" };
+const normAddr = q => q.toUpperCase().replace(/[.,]/g, " ").split(/\s+/).filter(Boolean).map(w => ABBR[w] ?? w).join(" ").replace(/# /g, "#").replace(/(\d)(ST|ND|RD|TH)\b/g, "$1$2");
+function addrMatches(q) {
+  if (!ADDR) return [];
+  const nq = normAddr(q); if (nq.length < 3 || !/\d/.test(nq)) return [];
+  const [street, city] = nq.split(/\s*\|\s*/); const out = [], more = [];
+  for (let i = 0; i < ADDR.a.length && out.length < 8; i++) {
+    const a = ADDR.a[i];
+    if (a.startsWith(street)) out.push(i); else if (more.length < 8 && a.includes(" " + street)) more.push(i);
+  }
+  return out.concat(more).slice(0, 8);
+}
+const prettyAddr = a => { const [st, c] = a.split("|"); return pretty(st) + (c ? ", " + pretty(c) : ""); };
+const AFFSRC = { deed_restricted: "deed-restricted affordable home", lihtc: "low-income tax-credit housing", provider: "nonprofit or public housing provider" };
+const affText = f => f ? f.split(",").map(k => AFFSRC[k]).join(", ") : "";
+function ownerLabel(i) { const f = ADDR.f[i]; const o = ownerBase(i); return f ? o + `<br><span style="color:var(--c-other);font-weight:600">Affordable housing</span> <span style="color:var(--ink-3)">(${affText(f)})</span>` : o; }
+function ownerBase(i) {
+  const t = ADDR.t[i];
+  const n = ADDR.n[i];
+  if ((t === 0 || t === 7) && !(window.__PRIVATE && n >= 0)) return "Individual owner";
+  return n >= 0 ? `${esc(pretty(ADDR.names[n]))} <span style="color:var(--ink-3)">(${TYPES[t]})</span>` : `${TYPES[t]} <span style="color:var(--ink-3)">(name withheld)</span>`;
+}
+function goAddress(i) {
+  hideSearch();
+  openParcelAt([ADDR.x[i], ADDR.y[i]], { addrIdx: i, zoom: 17 });
+}
+/* ---------- global search: addresses + portfolios ---------- */
+const gq = $("#gq"), gres = $("#gres");
+function hideSearch() { gres.hidden = true; }
+function renderSearch() {
+  const q = state.q.trim();
+  if (q.length < 2) { gres.hidden = true; return; }
+  const am = addrMatches(q);
+  const pm = /\d/.test(q) ? [] : P.filter(p => p.names.some(n => n.toLowerCase().includes(q.toLowerCase()))).slice(0, 6);
+  let h = "";
+  if (am.length) h += `<div class="cap2">Addresses</div><ul class="addrlist">${am.map(i => `<li tabindex="0" data-a="${i}"><b>${esc(prettyAddr(ADDR.a[i]))}</b><span>${ownerLabel(i)}${ADDR.c[i] >= 0 ? " · in a portfolio" : ""}</span></li>`).join("")}</ul>`;
+  if (pm.length) h += `<div class="cap2">Portfolios</div><ul class="addrlist">${pm.map(p => `<li tabindex="0" data-p="${p.id}"><b>${esc(pretty(p.name))}</b><span>${fmt(p.parcels)} properties · ${fmt(p.units)} units</span></li>`).join("")}</ul>`;
+  if (!h) h = `<p class="note" style="margin:8px">${/\d/.test(q) ? (ADDR ? `No address starts with “${esc(q)}”. Try the number and street, such as “1515 Broadway”.` : "Addresses are still loading…") : `No portfolio name matches “${esc(q)}”.`}</p>`;
+  gres.innerHTML = h; gres.hidden = false;
+  gres.querySelectorAll("li").forEach(li => {
+    const go = () => { if (li.dataset.a) goAddress(+li.dataset.a); else { hideSearch(); select(+li.dataset.p, true); } };
+    li.addEventListener("click", go); li.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  });
+}
+gq.addEventListener("input", () => { state.q = gq.value; state.shown = 40; renderSearch(); if (state.view === "portfolios" && state.sel == null) renderPortfolios(); });
+gq.addEventListener("focus", renderSearch);
+gq.addEventListener("keydown", e => {
+  if (e.key === "Escape") { hideSearch(); return; }
+  if (e.key === "ArrowDown") { e.preventDefault(); gres.querySelector("li")?.focus(); return; }
+  if (e.key === "Enter") { const m = addrMatches(state.q); if (m.length) goAddress(m[0]); else { const li = gres.querySelector("li[data-p]"); if (li) li.click(); } }
+});
+gres.addEventListener("keydown", e => {
+  const items = [...gres.querySelectorAll("li")], i = items.indexOf(document.activeElement);
+  if (e.key === "ArrowDown" && i < items.length - 1) { e.preventDefault(); items[i + 1].focus(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); (i > 0 ? items[i - 1] : gq).focus(); }
+  if (e.key === "Escape") { hideSearch(); gq.focus(); }
+});
+document.addEventListener("click", e => { if (!e.target.closest(".gsearch")) hideSearch(); });
+function renderAddrResults() { if (!gres.hidden) renderSearch(); }
+
+/* ---------- tooltip ---------- */
+const tip = $("#tip");
+function showTip(e, html) { tip.innerHTML = html; tip.hidden = false; const x = Math.min(e.clientX + 14, innerWidth - 250); tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+function hideTip() { tip.hidden = true; }
+
+/* ---------- panel views ---------- */
+function confPill(c) {
+  const k = c >= 0.85 ? "high" : c >= 0.7 ? "med" : "low";
+  const t = c >= 0.85 ? "High" : c >= 0.7 ? "Medium" : "Low";
+  return `<span class="pill ${k}" title="Link confidence ${Math.round(c * 100)}%">${t} confidence</span>`;
+}
+function filtered() {
+  const q = /\d/.test(state.q) ? "" : state.q.trim().toLowerCase();
+  let r = P.filter(p => (!state.hiddenOnly || p.n_names > 1) && (!state.hideAff || p.aff * 2 < p.parcels) && (!q || p.names.some(n => n.toLowerCase().includes(q)) || p.hq.toLowerCase().includes(q) || p.city.toLowerCase().includes(q)));
+  const k = { units: p => -p.units, parcels: p => -p.parcels, names: p => -p.n_names, value: p => -p.value, recent: p => -(+new Date(p.last)) }[state.sort];
+  return r.sort((a, b) => k(a) - k(b));
+}
+function renderPortfolios() {
+  const r = filtered();
+  const b = $("#body");
+  b.innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><b>${fmt(S.n_portfolios)}</b><span>multi-property portfolios</span></div>
+      <div class="kpi"><b>${fmt(S.portfolio_units)}</b><span>homes and apartments they hold</span></div>
+      <div class="kpi"><b>${fmt(S.hidden)}</b><span>hold under 2+ different names</span></div>
+    </div>
+    <div class="ctrls">
+      <label for="sort">Rank by</label>
+      <select id="sort">
+        <option value="units">Housing units</option><option value="parcels">Properties</option>
+        <option value="names">Number of owner names</option><option value="value">Assessed value</option><option value="recent">Most recent purchase</option>
+      </select>
+      <label><input type="checkbox" id="hiddenonly" ${state.hiddenOnly ? "checked" : ""}> Hidden only (2+ names)</label>
+      <label><input type="checkbox" id="hideaff" ${state.hideAff ? "checked" : ""}> Hide affordable housing</label>
+    </div>
+    <ol class="board" id="board"></ol>
+    ${r.length > state.shown ? `<button class="more" id="more">Show ${Math.min(40, r.length - state.shown)} more of ${fmt(r.length - state.shown)}</button>` : ""}
+    ${r.length === 0 && !/\d/.test(state.q) ? `<p class="note">No portfolio matches “${esc(state.q)}”. Try part of the name, such as “Holdings”, or a city.</p>` : ""}
+    ${state.q && !/\d/.test(state.q) ? `<p class="note" style="margin-top:0">Filtered by “${esc(state.q)}”. <button class="linkbtn" id="clearq">Clear</button></p>` : ""}
+    <p class="note">Each portfolio holds 3 or more homes and includes at least one company. Names of individual people are never shown. Click any parcel on the map for its property card.</p>`;
+  $("#clearq")?.addEventListener("click", () => { state.q = ""; $("#gq").value = ""; renderPortfolios(); });
+  $("#sort").value = state.sort;
+  $("#board").innerHTML = r.slice(0, state.shown).map((p, i) => `
+    <li tabindex="0" data-id="${p.id}">
+      <span class="rank">${i + 1}</span>
+      <span class="pname">${esc(pretty(p.name))}</span>
+      <span class="pnum">${fmt(p.units)}<small>units</small></span>
+      <span class="psub">${fmt(p.parcels)} properties · ${p.n_names > 1 ? p.n_names + " owner names" : "1 owner name"}${p.hq ? " · billed to " + esc(p.hq) : ""} &nbsp;${confPill(p.conf)}</span>
+    </li>`).join("");
+  $("#sort").addEventListener("change", e => { state.sort = e.target.value; renderPortfolios(); });
+  $("#hiddenonly").addEventListener("change", e => { state.hiddenOnly = e.target.checked; state.shown = 40; renderPortfolios(); });
+  $("#hideaff").addEventListener("change", e => { state.hideAff = e.target.checked; state.shown = 40; renderPortfolios(); });
+  $("#more")?.addEventListener("click", () => { state.shown += 40; renderPortfolios(); });
+  $("#board").querySelectorAll("li").forEach(li => {
+    const id = +li.dataset.id;
+    li.addEventListener("click", () => select(id, true));
+    li.addEventListener("keydown", e => { if (e.key === "Enter") select(id, true); });
+    li.addEventListener("mouseenter", () => setHover(id));
+    li.addEventListener("mouseleave", () => setHover(null));
+  });
+}
+function acqChart(p) {
+  const years = {}; p.list.forEach(x => { if (x.d) { const y = +x.d.slice(0, 4); years[y] = (years[y] || 0) + 1; } });
+  const ys = Object.keys(years).map(Number); if (!ys.length) return "<p class='note'>No dated purchase records.</p>";
+  const y0 = Math.min(...ys, 2010), y1 = 2026, n = y1 - y0 + 1, max = Math.max(...Object.values(years));
+  const W = 340, H = 110, L = 22, B = 18, bw = (W - L) / n;
+  const yt = max <= 4 ? max : Math.ceil(max / 2);
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H + 4}" role="img" aria-label="Purchases per year">`;
+  [0, yt, max].filter((v, i, a) => a.indexOf(v) === i).forEach(v => { const y = H - B - (v / max) * (H - B - 8); s += `<line class="grid" x1="${L}" x2="${W}" y1="${y}" y2="${y}"/><text x="${L - 4}" y="${y + 3}" text-anchor="end">${v}</text>`; });
+  for (let y = y0; y <= y1; y++) {
+    const v = years[y] || 0, x = L + (y - y0) * bw, h = (v / max) * (H - B - 8);
+    if (v) s += `<path d="M${x + 1},${H - B} v${-(h - 2)} q0,-2 2,-2 h${Math.max(bw - 6, 1)} q2,0 2,2 v${h - 2} z" fill="var(--c-company)"/>`;
+    s += `<rect x="${x}" y="0" width="${bw}" height="${H - B}" fill="transparent" data-y="${y}" data-v="${v}" class="hit"/>`;
+    if (((y - y0) % Math.ceil(n / 6) === 0 && y1 - y >= Math.ceil(n / 6) / 2) || y === y1) s += `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${y}</text>`;
+  }
+  return s + `</svg>`;
+}
+function renderDetail(p) {
+  const b = $("#body");
+  const res = p.list.filter(x => x.res);
+  const ev = Object.entries(p.evidence);
+  b.innerHTML = `
+    <button class="back" id="back">← All portfolios</button>
+    <div class="dname">${esc(pretty(p.name))}</div>
+    <div class="dmeta">${p.hq ? "Tax bills go to " + esc(p.hq) + " · " : ""}mostly in ${esc(p.city || "Boulder County")} &nbsp;${confPill(p.conf)}</div>
+    <div class="stats">
+      <div class="stat"><span>Properties</span><b>${fmt(p.parcels)}</b></div>
+      <div class="stat"><span>Housing units</span><b>${fmt(p.units)}</b></div>
+      <div class="stat"><span>Assessed value</span><b>${money(p.value)}</b></div>
+      <div class="stat"><span>Owner names</span><b>${fmt(p.n_names)}${p.n_person ? ` <small style="color:var(--ink-3)">(${p.n_person} withheld)</small>` : ""}</b></div>
+      <div class="stat"><span>First purchase</span><b>${p.first && p.first !== "NaT" ? p.first.slice(0, 4) : "–"}</b></div>
+      <div class="stat"><span>Quitclaim or $0 deeds</span><b>${Math.round(p.qc * 100)}%</b></div>
+    </div>
+    ${p.aff ? `<p class="note" style="border-left:3px solid var(--c-other)"><b>Affordable housing:</b> ${fmt(p.aff)} of ${fmt(p.parcels)} homes are deed-restricted, tax-credit or nonprofit housing${p.lihtc.length ? ` (HUD LIHTC: ${p.lihtc.map(esc).join(", ")})` : ""}.</p>` : ""}
+    <h3>Purchases by year</h3>
+    <div id="acq">${acqChart(p)}</div>
+    <h3>Names it holds property under</h3>
+    <div class="chips">${p.names.map(n => `<span>${esc(pretty(n))}</span>`).join("")}${p.n_person ? `<span>${p.n_person} individual name${p.n_person > 1 ? "s" : ""} (withheld)</span>` : ""}</div>
+    <h3>Why these are linked</h3>
+    ${ev.length ? `<ul class="ev">${ev.map(([k, v]) => `<li><span>${esc(k)}</span><b>${v} link${v > 1 ? "s" : ""}</b></li>`).join("")}</ul>` : `<p class="note" style="margin-top:0">One owner name holds every property here, so no linking was needed.</p>`}
+    <h3>Properties (${fmt(res.length)} homes${p.list.length > res.length ? `, ${p.list.length - res.length} other` : ""})</h3>
+    <div class="tablewrap"><table class="props">
+      <thead><tr><th>Address</th><th>Bought</th><th style="text-align:right">Price</th><th style="text-align:right">Units</th></tr></thead>
+      <tbody>${p.list.map((x, i) => `<tr data-i="${i}"><td>${x.a ? esc(x.a) : "<span style='color:var(--ink-3)'>Owned by an individual</span>"}${x.af ? `<span class="tag" style="color:var(--c-other)" title="${esc(affText(x.af))}">affordable</span>` : ""}${x.q ? `<span class="tag" title="Quitclaim deed or a price of $100 or less">quitclaim/$0</span>` : ""}${x.rl ? `<span class="tag">rental license</span>` : ""}</td>
+        <td>${x.d ? x.d.slice(0, 7) : "–"}</td><td class="n">${x.p ? money(x.p) : "–"}</td><td class="n">${x.u || "–"}</td></tr>`).join("")}</tbody>
+    </table></div>
+    <p class="note">Linked records point to a shared operator. They do not prove legal ownership. Confidence is the geometric mean of the strongest link chain inside the portfolio.</p>`;
+  $("#back").addEventListener("click", () => select(null));
+  b.querySelectorAll(".props tbody tr").forEach(tr => tr.addEventListener("click", () => {
+    const x = p.list[+tr.dataset.i]; if (x.x && map) map.flyTo({ center: [x.x, x.y], zoom: 16.5, speed: 1.4 });
+  }));
+  b.querySelectorAll("#acq .hit").forEach(r => {
+    r.addEventListener("mousemove", e => showTip(e, `<b>${r.dataset.y}</b><br>${r.dataset.v} purchase${r.dataset.v == 1 ? "" : "s"} still held`));
+    r.addEventListener("mouseleave", hideTip);
+  });
+  b.scrollTop = 0;
+}
+function lineChart() {
+  const T = S.timeline, ys = Object.keys(T).map(Number).filter(y => y >= 2010 && y <= 2026).sort();
+  const rows = ys.map(y => { const v = T[y]; const tot = ["person", "trust", "llc", "partnership", "corporation", "nonprofit_hoa", "government", "unknown"].reduce((a, k) => a + (v[k] || 0), 0);
+    return { y, tot, co: 100 * ((v.llc || 0) + (v.partnership || 0) + (v.corporation || 0)) / tot, tr: 100 * (v.trust || 0) / tot }; });
+  const W = 360, H = 200, L = 30, R = 64, B = 22, T0 = 10;
+  const max = 30, x = y => L + (y - ys[0]) / (ys[ys.length - 1] - ys[0]) * (W - L - R), yy = v => T0 + (1 - v / max) * (H - T0 - B);
+  let s = `<svg class="chart" id="tl" viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of homes bought each year, by current owner type">`;
+  [0, 10, 20, 30].forEach(v => s += `<line class="grid" x1="${L}" x2="${W - R}" y1="${yy(v)}" y2="${yy(v)}"/><text x="${L - 5}" y="${yy(v) + 3}" text-anchor="end">${v}%</text>`);
+  [2010, 2014, 2018, 2022, 2026].forEach(y => s += `<text x="${x(y)}" y="${H - 6}" text-anchor="middle">${y}</text>`);
+  const path = k => rows.map((r, i) => (i ? "L" : "M") + x(r.y).toFixed(1) + "," + yy(r[k]).toFixed(1)).join("");
+  s += `<path d="${path("tr")}" fill="none" stroke="var(--c-trust)" stroke-width="2"/><path d="${path("co")}" fill="none" stroke="var(--c-company)" stroke-width="2"/>`;
+  const last = rows[rows.length - 1];
+  s += `<circle cx="${x(last.y)}" cy="${yy(last.tr)}" r="4" fill="var(--c-trust)" stroke="var(--panel)" stroke-width="2"/><circle cx="${x(last.y)}" cy="${yy(last.co)}" r="4" fill="var(--c-company)" stroke="var(--panel)" stroke-width="2"/>`;
+  s += `<text x="${x(last.y) + 8}" y="${yy(last.tr) + 4}" style="fill:var(--ink)">Trusts ${last.tr.toFixed(0)}%</text><text x="${x(last.y) + 8}" y="${yy(last.co) + 4}" style="fill:var(--ink)">Companies ${last.co.toFixed(0)}%</text>`;
+  s += `<line id="xh" class="grid" y1="${T0}" y2="${H - B}" x1="0" x2="0" style="stroke:var(--ink-3)" visibility="hidden"/>`;
+  s += `<rect x="${L}" y="${T0}" width="${W - L - R}" height="${H - T0 - B}" fill="transparent" id="tlhit"/></svg>`;
+  return { svg: s, rows, x, L, R, W };
+}
+function stackBars() {
+  const bd = S.breakdown2, grp = { person: 0, trust: 1, llc: 2, partnership: 2, corporation: 2, affordable: 3, nonprofit_hoa: 4, government: 4, unknown: 0 };
+  const agg = k => { const a = [0, 0, 0, 0, 0]; bd.forEach(r => a[grp[r.grp]] += r[k]); const t = a.reduce((x, y) => x + y, 0); return a.map(v => ({ v, p: 100 * v / t })); };
+  const rows = [["Properties", agg("parcels")], ["Housing units", agg("units")]];
+  const W = 360, L = 92, bh = 22;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${rows.length * 40 + 4}" role="img" aria-label="Owner type share of homes">`;
+  rows.forEach(([lab, a], i) => {
+    let x = L; const y = 8 + i * 40;
+    s += `<text x="0" y="${y + 15}" style="fill:var(--ink)">${lab}</text>`;
+    a.forEach((seg, j) => { const w = (W - L) * seg.p / 100; if (w > 0.5) s += `<rect class="seg" x="${x}" y="${y}" width="${Math.max(w - 2, 0.5)}" height="${bh}" rx="2" fill="var(${GROUPS[j].color})" data-l="${GROUPS[j].label}" data-v="${seg.v}" data-p="${seg.p.toFixed(1)}" data-k="${lab}"/>`;
+      if (seg.p >= 9) s += `<text x="${x + 5}" y="${y + 15}" style="fill:${j === 0 ? "var(--ink)" : "#fff"};pointer-events:none">${seg.p.toFixed(0)}%</text>`; x += w; });
+  });
+  return s + "</svg>";
+}
+function renderTrends() {
+  const lc = lineChart();
+  const comp = S.breakdown.filter(r => ["llc", "partnership", "corporation"].includes(r.owner_type));
+  const cu = comp.reduce((a, r) => a + r.units, 0), tu = S.breakdown.reduce((a, r) => a + r.units, 0);
+  const cp = comp.reduce((a, r) => a + r.parcels, 0), tp = S.breakdown.reduce((a, r) => a + r.parcels, 0);
+  $("#body").innerHTML = `
+    <div class="prose"><p>Companies own <b>${(100 * cp / tp).toFixed(1)}%</b> of residential properties in Boulder County but <b>${(100 * cu / tu).toFixed(0)}%</b> of housing units, because they hold most apartment buildings.</p></div>
+    <h3>Who owns the homes today</h3>
+    <div class="legendrow">${GROUPS.map(g => `<span><i class="sw" style="background:var(${g.color})"></i>${g.label}</span>`).join("")}</div>
+    ${stackBars()}
+    ${(() => { const T = Object.fromEntries(S.trusts.map(r => [r.k, r])), tot = S.trusts.reduce((a, r) => a + r.parcels, 0), g = k => T[k] || { parcels: 0, units: 0 };
+      const A = Object.fromEntries(S.breakdown2.map(r => [r.grp, r])).affordable || { parcels: 0, units: 0 };
+      return `<h3>Inside the trust share</h3>
+      <div class="tablewrap"><table class="mtable"><thead><tr><th>Kind of trust</th><th style="text-align:right">Homes</th><th style="text-align:right">Share</th></tr></thead><tbody>
+      <tr><td>Family and living trusts (estate planning)</td><td class="n">${fmt(g("family").parcels)}</td><td class="n">${(100 * g("family").parcels / tot).toFixed(1)}%</td></tr>
+      <tr><td>Other named trusts (investment, land and title trusts)</td><td class="n">${fmt(g("other").parcels)}</td><td class="n">${(100 * g("other").parcels / tot).toFixed(1)}%</td></tr>
+      <tr><td>Trust-owned affordable homes (deed-restricted)</td><td class="n">${fmt(g("affordable").parcels)}</td><td class="n">${(100 * g("affordable").parcels / tot).toFixed(1)}%</td></tr>
+      </tbody></table></div>
+      <p class="note" style="border-left:3px solid var(--c-other)">Affordable housing is shown separately from every owner type: <b>${fmt(A.parcels)}</b> homes and <b>${fmt(A.units)}</b> units. It combines the assessor's deed-restricted homes, ${S.lihtc_projects} HUD low-income tax-credit (LIHTC) projects and nonprofit or public providers such as Thistle, Habitat and community land trusts. Community land trusts are counted here, not as trusts.</p>`; })()}
+    <h3>Homes bought each year, by who holds them now</h3>
+    <div class="legendrow"><span><i class="sw" style="background:var(--c-company)"></i>Companies (LLC, partnership, corporation)</span><span><i class="sw" style="background:var(--c-trust)"></i>Trusts</span></div>
+    ${lc.svg}
+    <p class="note">Houses and condos only, share of each year's purchases that the buyer still holds. The county sales file has no buyer names, so homes resold since are counted under their current owner. 2026 runs through November 28.</p>
+    <h3>Data table</h3>
+    <div class="tablewrap"><table class="mtable"><thead><tr><th>Year</th><th style="text-align:right">Purchases still held</th><th style="text-align:right">Companies</th><th style="text-align:right">Trusts</th></tr></thead>
+    <tbody>${lc.rows.map(r => `<tr><td>${r.y}</td><td class="n">${fmt(r.tot)}</td><td class="n">${r.co.toFixed(1)}%</td><td class="n">${r.tr.toFixed(1)}%</td></tr>`).join("")}</tbody></table></div>`;
+  document.querySelectorAll(".seg").forEach(r => { r.addEventListener("mousemove", e => showTip(e, `<b>${r.dataset.l}</b><br>${fmt(+r.dataset.v)} ${r.dataset.k.toLowerCase()} · ${r.dataset.p}%`)); r.addEventListener("mouseleave", hideTip); });
+  const svg = $("#tl"), hit = $("#tlhit"), xh = $("#xh");
+  hit.addEventListener("mousemove", e => {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    let best = lc.rows[0]; lc.rows.forEach(r => { if (Math.abs(lc.x(r.y) - p.x) < Math.abs(lc.x(best.y) - p.x)) best = r; });
+    xh.setAttribute("x1", lc.x(best.y)); xh.setAttribute("x2", lc.x(best.y)); xh.setAttribute("visibility", "visible");
+    showTip(e, `<b>${best.y}</b> · ${fmt(best.tot)} homes still held<br>Companies ${best.co.toFixed(1)}%<br>Trusts ${best.tr.toFixed(1)}%`);
+  });
+  hit.addEventListener("mouseleave", () => { xh.setAttribute("visibility", "hidden"); hideTip(); });
+}
+function renderMethod() {
+  const v = S.validation;
+  $("#body").innerHTML = `<div class="prose">
+  <p>Colorado's business registry lists no owners, and since 2025 FinCEN no longer collects beneficial ownership for U.S. companies. So this map infers who is behind each LLC by linking public records, the same way anti-money-laundering teams resolve shell companies.</p>
+  <h3>Sources (pulled November 28, 2026)</h3>
+  <table class="mtable"><tbody>
+   <tr><td>Boulder County Assessor: owners and mailing addresses, buildings, values</td><td class="n">134,746 accounts</td></tr>
+   <tr><td>Assessor sales: date, price, deed type, deed number</td><td class="n">754,962 deeds</td></tr>
+   <tr><td>Boulder County GIS parcel polygons</td><td class="n">131,699</td></tr>
+   <tr><td>Colorado Secretary of State business entities (public domain)</td><td class="n">3,142,085</td></tr>
+   <tr><td>City of Boulder rental housing licenses</td><td class="n">12,194</td></tr>
+   <tr><td>HUD Low-Income Housing Tax Credit database, Boulder County projects</td><td class="n">60</td></tr>
+   <tr><td>Assessor building, land, value and mill-levy files (year built, size, rooms, lot, value, estimated tax)</td><td class="n">134,746 accounts</td></tr>
+   <tr><td>Assessor permit file: City of Boulder, County and town permits, sorted into building, remodel, solar and ADU</td><td class="n">328,501 permits</td></tr>
+   <tr><td>Boulder County Land Use wildfire hazard raster (60 m)</td><td class="n">4 classes</td></tr>
+   <tr><td>BRETSA street centerlines (Boulder County) for street names; 2026 county aerial photo</td><td class="n">37,883 streets</td></tr>
+  </tbody></table>
+  <h3>How it works</h3>
+  <ol>
+   <li><b>Classify owners</b> as individual, trust, LLC, partnership, corporation, HOA or nonprofit, or government, using name rules.</li>
+   <li><b>Normalize addresses</b> to USPS Publication 28 form with <code>usaddress</code> and <code>scourgify</code>, keeping suite and unit numbers.</li>
+   <li><b>Match owners to state filings</b> with Splink, a Fellegi–Sunter model trained by EM. Blocking uses the normalized mailing address, the exact name, and the name prefix plus ZIP. A match needs a probability of at least 0.90 and name similarity of at least 0.92. That linked 6,009 of 10,251 company owners.</li>
+   <li><b>Build an evidence graph.</b> Two owners connect when they share a piece of evidence. Weights, strongest first: a multi-parcel deed or exact entity name (3.0), a “care of” contact, tax-bill mailing address or state filing mailing address (2.0), a filing principal address (1.5), a registered agent who is a person (1.2), and a registered-agent firm (0.5). Each weight is divided by log₂(1 + how many owners share it), and evidence shared by more than 25 to 150 owners is dropped. That keeps registered-agent firms and tax services from merging everything.</li>
+   <li><b>Cluster</b> with Leiden (Constant Potts Model, resolution 0.15) on the weighted graph, not plain connected components. Confidence is the geometric mean of the edge probabilities, 1 − e<sup>−w</sup>, along the maximum spanning tree.</li>
+   <li><b>Separate affordable housing.</b> A home counts as affordable if the assessor lists it as deed-restricted, if it matches a HUD tax-credit project by address or location, or if a nonprofit or public provider owns it, such as a housing authority, Thistle, Habitat or a community land trust. It gets its own color and is never mixed into the trust or company shares.</li>
+   <li><b>Property layers.</b> Each parcel carries its oldest year built, value per home, permit kinds, rental license status and wildfire hazard. A home is a <i>likely unlicensed rental</i> only as an estimate: it is inside Boulder city limits, the owner's tax bill goes to another street address (a P.O. box in the same city does not count), and no license is on file for the account. ${window.__PRIVATE ? "" : "On this public map that flag is shown only for companies and non-family trusts. "}Estimated tax is assessed value times the tax area's mill levy, before credits.</li>
+   <li><b>Portfolio signals.</b> Quitclaim deeds and transfers at $100 or less mark restructuring inside a portfolio. They are reported per portfolio rather than used as links.</li>
+  </ol>
+  <h3>Checks</h3>
+  <table class="mtable"><tbody>
+   <tr><td>Held-out recall: series LLCs such as “West Point Properties 12” and “18” (name similarity is not used as a link)</td><td class="n">${Math.round(v.name_family_recall * 100)}% of ${v.name_family_pairs} pairs</td></tr>
+   <tr><td>Rental licenses: portfolios whose licensed rentals mostly share one property manager, against a shuffled baseline</td><td class="n">${Math.round(v.rental_same_manager * 100)}% vs ${Math.round(v.rental_same_manager_random_baseline * 100)}%</td></tr>
+   <tr><td>Labeled sample of 200 clusters: share where every link has two independent kinds of evidence or a strong one</td><td class="n">${Math.round(v.sample_evidence_tiers.strong * 100)}%; the rest rest on an exact mailing address</td></tr>
+   <tr><td>Local reporting: “Bell Flatirons” traces to Atlanta's Bell Partners, and the 236 Hover homes to Atlanta's RangeWater, matching the billing cities found here</td><td class="n">2 of 2</td></tr>
+  </tbody></table>
+  <h3>Ground rules</h3>
+  <ul><li>Only portfolios of 3 or more homes that include a company are listed.</li><li>Individuals' names and addresses, and family trust names, are never shown. Their parcels show only as a color.</li><li>Homebuilder inventory, HOAs and government land are left out of portfolios.</li></ul>
+  <h3>Limits</h3>
+  <ul><li>Deed PDFs and state filing PDFs, which name signers and organizers, were not crawled. The Secretary of State site uses bot checks, so the deed type and price from the sales file stand in for signer evidence.</li>
+  <li>The sales file has no buyer names, so the trend counts only homes still held by the buyer.</li>
+  <li>The 200-cluster sample has machine labels so far. Hand labels are needed to report true precision.</li>
+  <li>A shared mailing address can be a property manager or law firm, not an owner. Low-confidence portfolios deserve a second look.</li></ul>
+  <p style="color:var(--ink-2);font-size:12px">Built with DuckDB, Splink 5, igraph and leidenalg, tippecanoe and PMTiles, and MapLibre GL. Parcel shapes © Boulder County.</p>
+  </div>`;
+}
+/* ---------- property card ---------- */
+const RS = ["No license record", "Licensed rental", "License in process", "License expired or in enforcement", "Likely unlicensed rental (estimate)"];
+const FH = ["Not rated", "Low", "Moderate", "High", "Very high"];
+const PK = [[1, "Building", "New construction, additions, garages, demolition", "pb"], [2, "Remodel", "Remodels, basements, kitchens, baths, decks", "pr"], [4, "Solar", "Solar panels and PV systems", "ps"], [8, "ADU", "Accessory dwelling units", "pa"]];
+const ymdS = n => n ? String(n).replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3") : null;
+const mdy = n => { const s = ymdS(n); if (!s) return "–"; const [y, m, d] = s.split("-"); return new Date(+y, +m - 1, +d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); };
+const usd = n => n ? "$" + Math.round(n).toLocaleString("en-US") : "–";
+const stat = (k, v) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`;
+function renderProperty() {
+  const b = $("#body"), C = state.card;
+  if (!C) { b.innerHTML = `<div class="empty"><b>Pick a property</b>Click any parcel on the map, or search an address above, to see its owner, building facts, value and tax, permits, rental license and wildfire hazard.</div>`; return; }
+  if (C.loading) { b.innerHTML = `<div class="empty"><b>Loading property…</b>Zooming in to read the parcel's records.</div>`; return; }
+  if (!C.p) { b.innerHTML = `<div class="empty"><b>No parcel here</b>That spot is a street, open space or outside the county's parcel map. Try clicking inside a lot.</div>`; return; }
+  const p = C.p, d = C.d || {}, ai = C.ai ?? (d.ai >= 0 ? d.ai : -1);
+  const port = p.c >= 0 ? byId.get(p.c) : null;
+  const title = ai >= 0 && ADDR ? prettyAddr(ADDR.a[ai]) : "Parcel without a street address";
+  const multi = (d.n || 1) > 1;
+  const tabs = [["overview", "Overview"], ["value", "Value & tax"], ["permits", "Permits"], ["rental", "Rental"], ["risk", "Wildfire"]];
+  const T = state.ptab;
+  let body = "";
+  if (T === "overview") {
+    body = `<div class="facts">${stat("Year built", p.yb || "–")}${stat("Finished sq ft", d.sf ? fmt(d.sf) : "–")}${stat("Bedrooms", d.bd ? fmt(d.bd) : "–")}${stat("Bathrooms", d.ba ? +d.ba.toFixed(2) : "–")}
+      ${stat("Lot size", d.lot ? fmt(d.lot) + " sq ft" + (d.ac >= 0.1 ? ` <small style="color:var(--ink-3)">(${d.ac} ac)</small>` : "") : d.ac ? d.ac + " acres" : "–")}${stat("Housing units", d.un ? fmt(d.un) : "–")}
+      ${stat("Style", d.ds ? esc(d.ds) : "–")}${stat("Stories", d.st || "–")}</div>
+      ${multi ? `<p class="note">This parcel holds <b>${fmt(d.n)}</b> assessor accounts, such as condo units. Square feet, rooms, values and tax are totals for all of them.</p>` : ""}`;
+  } else if (T === "value") {
+    body = `<div class="facts">${stat("Land value", usd(d.lv))}${stat("Building value", usd(d.bv))}${stat("Total actual value", usd(d.tv))}${stat("Estimated tax" + (d.ty ? ` (${d.ty})` : ""), usd(d.tx))}
+      ${stat("Last sale", d.sd ? mdy(d.sd) : "–")}${stat("Sale price", usd(d.sp))}${stat("Current owner since", p.y || "–")}${stat("Value per home", VCL[p.v])}</div>
+      <p class="note">Values are the Assessor's ${d.ty || 2026} actual values. Estimated tax is the assessed value times the tax area's mill levy, before credits and exemptions such as the senior homestead exemption. The bill can differ. Last sale is the latest deed with a price above $100.</p>`;
+  } else if (T === "permits") {
+    body = `<div>${PK.map(([bit, lab, help, code]) => `<div class="prow"><i class="sw" style="background:${p.pm & bit ? PCOL()[bit] : "var(--rule)"}"></i><span>${lab}<br><small style="color:var(--ink-3)">${help}</small></span><b>${d[code] ? "last " + d[code] : p.pm & bit ? "yes" : "none"}</b></div>`).join("")}</div>
+      <p class="note">${d.np ? `${fmt(d.np)} permits on record in total, including re-roofs, HVAC and windows. ` : "No permits on record. "}Source: the Assessor's permit file, which collects permits from the City of Boulder, Boulder County and the other towns. Solar and ADU permits are found by keywords in the permit text, so a few may be missed.</p>`;
+  } else if (T === "rental") {
+    const col = RCOL()[p.rs];
+    body = `<p><span class="status"><i style="background:${col}"></i>${RS[p.rs]}</span></p>
+      <div class="facts">${stat("Active licenses", d.lic ? fmt(d.lic) : "0")}${stat("Licensed units", d.lu ? fmt(d.lu) : "–")}${stat("License expires", d.le ? mdy(d.le) : "–")}${stat("Inside Boulder city limits", d.ic ? "Yes" : "No")}
+      ${d.lt ? stat("License type", esc(d.lt)) : ""}${d.ab >= 0 ? stat("Owner's tax bill goes", d.ab === 1 ? "Elsewhere" : "To this address") : ""}</div>
+      ${p.rs === 4 ? `<p class="note" style="border-left:3px solid ${col}"><b>This is an estimate, not a finding.</b> The home is inside Boulder city limits, the owner's tax bill goes to a different address, and no rental license is on file for this account. Family members living there, a license filed under another account, or a vacant home would all look the same.</p>` : ""}
+      ${!d.ic ? `<p class="note">Rental licenses are a City of Boulder program. Outside the city there is no license data, so this parcel shows no status.</p>` : `<p class="note">Source: City of Boulder rental housing licenses, matched by the county account number.${window.__PRIVATE ? "" : " Homes owned by individuals and family trusts are never flagged as likely unlicensed on this public map."}</p>`}`;
+  } else {
+    body = `<p><span class="status"><i style="background:${FCOL()[p.fh]}"></i>${FH[p.fh]} wildfire hazard</span></p>
+      <div class="hzbar">${[1, 2, 3, 4].map(i => `<i class="${i === p.fh ? "on" : ""}" style="background:${FCOL()[i]}" title="${FH[i]}"></i>`).join("")}</div>
+      <div class="legendrow" style="justify-content:space-between"><span>Low</span><span>Moderate</span><span>High</span><span>Very high</span></div>
+      <p class="note">Boulder County's Wildfire Hazard map combines how likely a wildfire is with how intense it would burn, on a 60 m grid. The County uses it to require ignition-resistant construction. The rating here is the grid cell under the middle of the parcel. The Colorado Forest Atlas risk viewer needs a login for its data service, so it is not used.</p>`;
+  }
+  b.innerHTML = `
+    ${state.sel != null ? `<button class="back" id="pback">← Back to portfolio</button>` : ""}
+    <div class="dname">${esc(title)}</div>
+    <div class="dmeta">${ai >= 0 && ADDR ? ownerLabel(ai) : TYPES[p.t]}</div>
+    ${port ? `<p class="note" style="margin-top:0">Part of the <button class="linkbtn" id="openport">${esc(pretty(port.name))}</button> portfolio: ${fmt(port.parcels)} properties, ${fmt(port.units)} units.</p>` : ""}
+    <div class="ptabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-t="${k}" aria-selected="${k === T}">${l}</button>`).join("")}</div>
+    ${body}
+    <p style="margin-top:14px"><button class="linkbtn" id="copylink">Copy link to this property</button> <span id="copied" style="color:var(--ink-3);font-size:12px"></span></p>`;
+  b.querySelectorAll(".ptabs button").forEach(x => x.addEventListener("click", () => { state.ptab = x.dataset.t; setHash(); renderProperty(); }));
+  $("#openport")?.addEventListener("click", () => select(p.c, true));
+  $("#pback")?.addEventListener("click", () => { state.view = "portfolios"; setHash(); render(); });
+  $("#copylink").addEventListener("click", async () => { try { await navigator.clipboard.writeText(location.href); $("#copied").textContent = "Copied"; } catch (e) { $("#copied").textContent = "Copy the address bar"; } });
+}
+function render() {
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.view === state.view ? "true" : "false"));
+  hideTip();
+  if (state.view === "portfolios") state.sel != null ? renderDetail(byId.get(state.sel)) : renderPortfolios();
+  else if (state.view === "property") renderProperty();
+  else if (state.view === "trends") renderTrends(); else renderMethod();
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => { state.view = t.dataset.view; if (t.dataset.view === "portfolios" && state.sel != null && t.getAttribute("aria-selected") === "true") state.sel = null; setHash(); render(); applyMap(); }));
+
+/* ---------- layers: color modes, legends, filters ---------- */
+const bit = b => ["==", ["%", ["floor", ["/", ["get", "pm"], b]], 2], 1];
+const VCL = ["No value", "Under $250K", "$250K–500K", "$500K–750K", "$750K–1M", "$1M–1.5M", "$1.5M–2.5M", "$2.5M and up"];
+const RAMP = () => [1, 2, 3, 4, 5, 6, 7].map(i => css("--q" + i));
+const RCOL = () => [css("--c-person"), css("--c-trust"), css("--c-other"), css("--c-yellow"), css("--c-red")];
+const FCOL = () => [css("--c-person"), css("--h1"), css("--h2"), css("--h3"), css("--h4")];
+const PCOL = () => ({ 0: css("--c-person"), 1: css("--c-trust"), 2: css("--c-company"), 4: css("--c-yellow"), 8: css("--c-violet") });
+const DIMS = {
+  owner: { label: "Owner type", expr: ["match", ["get", "t"], [0, 7], 0, 1, 1, [2, 3, 4], 2, 8, 3, [5, 6], 4, 0],
+    classes: () => GROUPS.map((g, i) => ({ id: i, label: g.label, color: css(g.color) })),
+    count: () => { const m = { person: 0, unknown: 0, trust: 1, llc: 2, partnership: 2, corporation: 2, affordable: 3, nonprofit_hoa: 4, government: 4 }, a = [0, 0, 0, 0, 0]; S.breakdown2.forEach(r => a[m[r.grp]] += r.parcels); return a; },
+    note: "Affordable housing is pulled out of every owner type. Individuals' names are never shown." },
+  built: { label: "Year built", expr: ["step", ["get", "yb"], 0, 1, 1, 1940, 2, 1960, 3, 1980, 4, 2000, 5, 2015, 6],
+    classes: () => { const r = RAMP(); return ["Unknown or vacant", "Before 1940", "1940–1959", "1960–1979", "1980–1999", "2000–2014", "2015 and later"].map((l, i) => ({ id: i, label: l, color: i ? r[[0, 0, 1, 2, 4, 5, 6][i]] : css("--c-person") })); },
+    cnt: "yb", note: "Oldest building on the parcel, from the Assessor." },
+  value: { label: "Value per home", expr: ["get", "v"],
+    classes: () => { const r = RAMP(); return VCL.map((l, i) => ({ id: i, label: l, color: i ? r[i - 1] : css("--c-person") })); },
+    cnt: "v", note: "Assessor's 2026 actual value divided by the housing units on the parcel." },
+  rent: { label: "Rental license", expr: ["get", "rs"],
+    classes: () => RS.map((l, i) => ({ id: i, label: l, color: RCOL()[i] })), cnt: "rs",
+    note: () => "City of Boulder licenses. “Likely unlicensed” is an estimate: in city limits, owner billed elsewhere, no license on file." + (window.__PRIVATE ? "" : " Never shown for individuals or family trusts.") },
+  fire: { label: "Wildfire hazard", expr: ["get", "fh"],
+    classes: () => FH.map((l, i) => ({ id: i, label: l, color: FCOL()[i] })).slice(1), cnt: "fh",
+    note: "Boulder County Land Use wildfire hazard (likelihood × intensity), at each parcel's center." },
+  permit: { label: "Permits", expr: ["case", bit(8), 8, bit(4), 4, bit(1), 1, bit(2), 2, 0],
+    classes: () => [[8, "ADU"], [4, "Solar"], [1, "Building or addition"], [2, "Remodel"], [0, "None of these"]].map(([id, l]) => ({ id, label: l, color: PCOL()[id] })), cnt: "pmtop",
+    note: "Color shows one kind per parcel, in this order. Use the permit filter below to require several." },
+  bought: { label: "Year bought", expr: ["step", ["get", "y"], 0, 1, 1, 1990, 2, 2000, 3, 2010, 4, 2015, 5, 2020, 6, 2023, 7],
+    classes: () => { const r = RAMP(); return ["Unknown", "Before 1990", "1990s", "2000s", "2010–2014", "2015–2019", "2020–2022", "2023 and later"].map((l, i) => ({ id: i, label: l, color: i ? r[i - 1] : css("--c-person") })); },
+    cnt: "y", note: "Date of the current owner's deed." }
+};
+const FILTER_DIMS = ["owner", "rent", "fire", "built", "value", "bought"];
+function hidden(dim) { return state.h[dim] || (state.h[dim] = new Set()); }
+function nFilters() { return Object.values(state.h).reduce((a, s) => a + s.size, 0) + state.pmReq.size + (state.onlyPort ? 1 : 0); }
+function buildModes() {
+  $("#modes").innerHTML = Object.entries(DIMS).map(([k, d]) => `<button data-m="${k}" aria-pressed="${k === state.mode}">${d.label}</button>`).join("");
+  $("#modes").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { state.mode = b.dataset.m; buildModes(); buildLegend(); applyMap(); setHash(); }));
+}
+function legendCount(dim, id) {
+  const D = DIMS[dim];
+  if (D.count) return D.count()[id];
+  const L = S && S.layer_counts; return L ? L[D.cnt + id] : null;
+}
+function buildLegend() {
+  const D = DIMS[state.mode], H = hidden(state.mode);
+  $("#lgtitle").textContent = D.label;
+  $("#lg").innerHTML = D.classes().map(c => { const n = legendCount(state.mode, c.id); return `<button data-id="${c.id}" aria-pressed="${!H.has(c.id)}"><i class="sw" style="background:${c.color}"></i><span>${c.label}</span><small>${n != null ? fmt(n) : ""}</small></button>`; }).join("");
+  $("#lgnote").textContent = typeof D.note === "function" ? D.note() : D.note;
+  $("#lg").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { const id = +b.dataset.id; H.has(id) ? H.delete(id) : H.add(id); buildLegend(); buildFilters(); applyMap(); setHash(); }));
+}
+function buildFilters() {
+  const F = $("#filters");
+  F.innerHTML = FILTER_DIMS.map(k => { const D = DIMS[k], H = hidden(k);
+    return `<div class="fgrp"><span>${D.label}</span><div class="fchips" data-d="${k}">${D.classes().map(c => `<button data-id="${c.id}" aria-pressed="${!H.has(c.id)}"><i style="background:${c.color}"></i>${c.label.replace(" (estimate)", "*")}</button>`).join("")}</div></div>`; }).join("")
+    + `<div class="fgrp"><span>Has a permit for</span><div class="fchips" id="pmreq">${PK.map(([b, l]) => `<button data-b="${b}" aria-pressed="${state.pmReq.has(b)}">${l}</button>`).join("")}</div></div>`;
+  F.querySelectorAll(".fchips[data-d] button").forEach(b => b.addEventListener("click", () => { const H = hidden(b.parentElement.dataset.d), id = +b.dataset.id; H.has(id) ? H.delete(id) : H.add(id); buildFilters(); buildLegend(); applyMap(); setHash(); }));
+  F.querySelectorAll("#pmreq button").forEach(b => b.addEventListener("click", () => { const v = +b.dataset.b; state.pmReq.has(v) ? state.pmReq.delete(v) : state.pmReq.add(v); buildFilters(); applyMap(); setHash(); }));
+  const n = nFilters(); $("#fcount").hidden = !n; $("#fcount").textContent = n; $("#freset").hidden = !n;
+}
+$("#freset").addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); state.h = {}; state.pmReq.clear(); state.onlyPort = false; $("#onlyport").checked = false; buildFilters(); buildLegend(); applyMap(); setHash(); });
+const yr = $("#year");
+function setYear(y) {
+  state.year = y; yr.value = y;
+  $("#yr").textContent = y >= 2027 ? "All" : y;
+  $("#yrlbl").textContent = y >= 2027 ? "Showing all current holdings. Drag to see when each was bought." : `Holdings bought in ${y} or earlier. Later purchases fade out.`;
+  applyMap();
+}
+yr.addEventListener("input", () => setYear(+yr.value));
+let playT = null;
+$("#play").addEventListener("click", () => {
+  if (playT) { clearInterval(playT); playT = null; $("#play").textContent = "▶"; return; }
+  let y = state.year >= 2026 ? 1995 : state.year; $("#play").textContent = "❚❚"; setYear(y);
+  playT = setInterval(() => { y++; if (y > 2027) { clearInterval(playT); playT = null; $("#play").textContent = "▶"; return; } setYear(y); }, 450);
+});
+$("#onlyport").addEventListener("change", e => { state.onlyPort = e.target.checked; buildFilters(); applyMap(); setHash(); });
+$("#resonly").addEventListener("change", e => { state.resOnly = e.target.checked; applyMap(); setHash(); });
+$("#ov-streets").addEventListener("change", e => { state.streets = e.target.checked; applyMap(); setHash(); });
+$("#ov-outline").addEventListener("change", e => { state.outline = e.target.checked; applyMap(); });
+$("#ov-sat").addEventListener("change", e => { state.sat = e.target.checked; applyMap(); setHash(); });
+
+/* ---------- map ---------- */
+function colorExpr() {
+  const D = DIMS[state.mode], m = ["match", D.expr];
+  D.classes().forEach(c => m.push(c.id, c.color)); m.push(css("--c-person"));
+  return state.resOnly ? ["case", ["==", ["get", "r"], 0], css("--c-misc"), m] : m;
+}
+function applyMap() {
+  if (!mapReady) return;
+  const base = state.mode === "owner" ? ["match", ["get", "t"], [0, 7], 0.55, 0.85] : ["match", DIMS[state.mode].expr, 0, 0.35, 0.88];
+  const conds = ["case"];
+  for (const [k, H] of Object.entries(state.h)) if (H.size) conds.push(["in", DIMS[k].expr, ["literal", [...H]]], 0.04);
+  if (state.pmReq.size) conds.push(["!", ["all", ...[...state.pmReq].map(bit)]], 0.04);
+  if (state.resOnly) conds.push(["==", ["get", "r"], 0], 0.2);
+  if (state.onlyPort) conds.push(["<", ["get", "c"], 0], 0.07);
+  if (state.year < 2027) conds.push([">", ["get", "y"], state.year], 0.06);
+  if (state.sel != null) conds.push(["!=", ["get", "c"], state.sel], ["*", 0.35, base]);
+  conds.push(base);
+  let op = conds.length > 2 ? conds : base;
+  if (state.sat) op = ["*", 0.55, op];
+  map.setPaintProperty("parcels", "fill-opacity", op);
+  map.setPaintProperty("parcels", "fill-color", colorExpr());
+  map.setFilter("sel-fill", ["==", ["get", "c"], state.sel ?? -9]);
+  map.setFilter("sel-line", ["==", ["get", "c"], state.sel ?? -9]);
+  for (const id of ["sel-line", "hover-line", "pick-line"]) map.setPaintProperty(id, "line-color", css("--c-hl"));
+  map.setPaintProperty("sel-fill", "fill-color", css("--c-hl"));
+  map.setPaintProperty("port-line", "line-color", css("--ink"));
+  map.setPaintProperty("bg", "background-color", css("--map-ground"));
+  map.setPaintProperty("outline", "line-color", css("--parcel-line"));
+  map.setLayoutProperty("outline", "visibility", state.outline ? "visible" : "none");
+  map.setPaintProperty("streets", "line-color", css("--street"));
+  map.setPaintProperty("street-labels", "text-color", css("--ink-2"));
+  map.setPaintProperty("street-labels", "text-halo-color", css("--map-ground"));
+  for (const id of ["streets", "street-labels"]) map.setLayoutProperty(id, "visibility", state.streets ? "visible" : "none");
+  map.setLayoutProperty("sat", "visibility", state.sat ? "visible" : "none");
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { buildLegend(); applyMap(); });
+new MutationObserver(() => { buildLegend(); applyMap(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+async function loadTiles() {
+  if (window.__EMBED) { const bin = atob(window.__EMBED.tiles), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); return buf.buffer; }
+  // a web host with range requests (GitHub Pages) serves the .pmtiles file directly; the artifact host ships base64 text parts
+  try { const r = await fetch("parcels.pmtiles", { headers: { Range: "bytes=0-16383" } }); if (r.status === 206) { $("#loadbar").style.width = "100%"; return "parcels.pmtiles"; } } catch (e) { }
+  const parts = (S && S.tile_parts) || ["tiles-1.txt", "tiles-2.txt"]; let done = 0;
+  const texts = await Promise.all(parts.map(async u => {
+    const r = await fetch(u); if (!r.ok) throw new Error("Parcel tiles did not load (" + r.status + ")");
+    const t = await r.text(); done++; $("#loadbar").style.width = (done / parts.length * 90) + "%"; return t;
+  }));
+  const bin = atob(texts.join("")); const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  $("#loadbar").style.width = "100%";
+  return buf.buffer;
+}
+function glyphProtocol() {
+  const G = window.__GLYPHS || {}, cache = {};
+  const dec = k => cache[k] || (cache[k] = (() => { const b = atob(G[k]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; })());
+  maplibregl.addProtocol("glyphs", async params => {
+    const m = params.url.match(/^glyphs:\/\/([^/]+)\/(\d+)-(\d+)/); const font = decodeURIComponent(m[1]);
+    const k = /Medium/.test(font) ? "med" : "reg";
+    return { data: m[2] === "0" && G[k] ? dec(k).slice(0) : new ArrayBuffer(0) };
+  });
+}
+/* point-in-polygon for the tile geometry of a clicked parcel */
+function pip(pt, geom) {
+  const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.type === "MultiPolygon" ? geom.coordinates : [];
+  return polys.some(rings => { let inside = false; for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) inside = !inside; } return inside; });
+}
+function detailFor(poly) {
+  if (!poly || map.getZoom() < 14.5) return null;
+  const g = poly.geometry; let xs = [], ys = [];
+  (g.type === "Polygon" ? [g.coordinates] : g.coordinates).forEach(r => r[0].forEach(([x, y]) => { xs.push(x); ys.push(y); }));
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const pts = map.querySourceFeatures("p", { sourceLayer: "d" }).filter(f => { const [x, y] = f.geometry.coordinates; return x >= x0 - 1e-4 && x <= x1 + 1e-4 && y >= y0 - 1e-4 && y <= y1 + 1e-4; });
+  const inside = pts.find(f => pip(f.geometry.coordinates, g));
+  if (inside) return inside.properties;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; let best = null, bd = 1e9;
+  pts.forEach(f => { const [x, y] = f.geometry.coordinates, dd = (x - cx) ** 2 + (y - cy) ** 2; if (dd < bd) { bd = dd; best = f; } });
+  return best && Math.sqrt(bd) * 111000 < 80 ? best.properties : null;
+}
+function openParcelAt(ll, opts = {}) {
+  state.view = "property"; state.at = ll; state.card = { loading: true }; state.ptab = opts.ptab || state.ptab || "overview";
+  setHash(); render();
+  if (!mapReady) { state.pendingOpen = [ll, opts]; return; }
+  if (pin) { pin.remove(); pin = null; }
+  if (opts.addrIdx != null) pin = new maplibregl.Marker({ color: css("--c-hl") }).setLngLat(ll).addTo(map);
+  const z = Math.max(map.getZoom(), opts.zoom || 16), go = () => {
+    const tryR = (n = 0) => { if (!map.areTilesLoaded() && n < 50) return setTimeout(() => tryR(n + 1), 100); resolveParcel(ll, opts); };
+    tryR();
+  };
+  const far = map.getZoom() < 15 || !map.getBounds().contains(ll) || opts.zoom;
+  if (far) { map.once("moveend", go); map.flyTo({ center: ll, zoom: z, speed: 1.6, padding: innerWidth < 760 ? {} : { left: 300 } }); } else go();
+}
+function resolveParcel(ll, opts) {
+  const pt = map.project(ll), poly = map.queryRenderedFeatures(pt, { layers: ["parcels"] })[0];
+  const d = detailFor(poly);
+  map.getSource("pick").setData(poly ? { type: "Feature", geometry: poly.geometry, properties: {} } : { type: "FeatureCollection", features: [] });
+  state.card = { p: poly ? poly.properties : null, d, ai: opts.addrIdx ?? null };
+  if (state.view === "property") renderProperty();
+}
+let hashT = null;
+function initMap(src) {
+  glyphProtocol();
+  const protocol = new pmtiles.Protocol(); maplibregl.addProtocol("pmtiles", protocol.tile);
+  let url = "pmtiles://parcels";
+  if (typeof src === "string") { const pm = new pmtiles.PMTiles(new URL(src, location.href).href); protocol.add(pm); url = "pmtiles://" + pm.source.getKey(); }
+  else { const pm = new pmtiles.PMTiles({ getKey: () => "parcels", getBytes: async (offset, length) => ({ data: src.slice(offset, offset + length) }) }); protocol.add(pm); }
+  const v = state.mapView;
+  map = new maplibregl.Map({
+    container: "map", center: v ? [v[2], v[1]] : [-105.17, 40.06], zoom: v ? v[0] : innerWidth < 760 ? 10 : 10.4, minZoom: 10, maxZoom: 19, attributionControl: false,
+    maxBounds: [[-105.95, 39.8], [-104.85, 40.35]], hash: false,
+    style: { version: 8, glyphs: "glyphs://{fontstack}/{range}",
+      sources: { p: { type: "vector", url, attribution: "Parcels, owners, values, permits © Boulder County · rental licenses © City of Boulder · Colorado SOS" },
+        sat: { type: "raster", tileSize: 256, maxzoom: 20, tiles: ["https://maps.bouldercounty.org/arcgis/rest/services/RASTER/PICTOMETRY2026_6INCH_WebMerc/MapServer/tile/{z}/{y}/{x}"], attribution: "Aerial 2026 © Boulder County" },
+        pick: { type: "geojson", data: { type: "FeatureCollection", features: [] } } },
+      layers: [
+        { id: "bg", type: "background", paint: { "background-color": css("--map-ground") } },
+        { id: "sat", type: "raster", source: "sat", layout: { visibility: "none" } },
+        { id: "parcels", type: "fill", source: "p", "source-layer": "p", paint: { "fill-color": colorExpr(), "fill-opacity": 0.8 } },
+        { id: "streets", type: "line", source: "p", "source-layer": "s", layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": css("--street"), "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 10, ["match", ["get", "k"], 1, 1.4, 2, 0.8, 0.3], 16, ["match", ["get", "k"], 1, 10, 2, 7, 3, 5, 3], 19, ["match", ["get", "k"], 1, 40, 2, 28, 3, 20, 10]] } },
+        { id: "outline", type: "line", source: "p", "source-layer": "p", minzoom: 13.5, paint: { "line-color": css("--parcel-line"), "line-width": 0.5 } },
+        { id: "port-line", type: "line", source: "p", "source-layer": "p", minzoom: 12, filter: [">=", ["get", "c"], 0], paint: { "line-color": css("--ink"), "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.3, 16, 1.2], "line-opacity": 0.55 } },
+        { id: "sel-fill", type: "fill", source: "p", "source-layer": "p", filter: ["==", ["get", "c"], -9], paint: { "fill-color": css("--c-hl"), "fill-opacity": 0.55 } },
+        { id: "sel-line", type: "line", source: "p", "source-layer": "p", filter: ["==", ["get", "c"], -9], paint: { "line-color": css("--c-hl"), "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2, 16, 3] } },
+        { id: "hover-line", type: "line", source: "p", "source-layer": "p", filter: ["==", ["get", "c"], -9], paint: { "line-color": css("--c-hl"), "line-width": 2.5 } },
+        { id: "pick-line", type: "line", source: "pick", paint: { "line-color": css("--c-hl"), "line-width": 3.5 } },
+        { id: "street-labels", type: "symbol", source: "p", "source-layer": "s", filter: ["!=", ["get", "n"], ""],
+          layout: { "symbol-placement": "line", "text-field": ["get", "n"], "text-font": ["match", ["get", "k"], [1, 2], ["literal", ["Noto Sans Medium"]], ["literal", ["Noto Sans Regular"]]],
+            "text-size": ["interpolate", ["linear"], ["zoom"], 11, ["match", ["get", "k"], 1, 11, 10], 16, ["match", ["get", "k"], 1, 14, 2, 13, 12]], "text-max-angle": 30, "symbol-spacing": 280, "text-padding": 2 },
+          paint: { "text-color": css("--ink-2"), "text-halo-color": css("--map-ground"), "text-halo-width": 1.6 } }
+      ] }
+  });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, showUserLocation: true }), "top-right");
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+  map.addControl(new maplibregl.ScaleControl({ unit: "imperial" }), "bottom-right");
+  popup = new maplibregl.Popup({ closeButton: false, closeOnClick: true, maxWidth: "260px" });
+  map.on("error", e => { if (e.sourceId === "sat") { state.sat = false; $("#ov-sat").checked = false; $("#ov-sat").disabled = true; $("#ov-sat-wrap").title = "The aerial photo service could not be reached from here."; $("#ov-sat-wrap").style.opacity = 0.5; applyMap(); } });
+  map.on("load", () => {
+    document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
+    mapReady = true; $("#loading").hidden = true; applyMap();
+    if (state.pendingOpen) { const [ll, o] = state.pendingOpen; state.pendingOpen = null; openParcelAt(ll, o); }
+    else if (state.sel != null && !state.mapView) select(state.sel, true);
+  });
+  map.on("moveend", () => { clearTimeout(hashT); hashT = setTimeout(setHash, 300); });
+  const hoverOK = () => matchMedia("(hover: hover)").matches;
+  map.on("mousemove", "parcels", e => {
+    const f = e.features[0], P0 = f.properties; map.getCanvas().style.cursor = "pointer";
+    const c = P0.c;
+    if (c >= 0 && c !== state.hover) setHover(c); else if (c < 0 && state.hover != null) setHover(null);
+    if (!hoverOK()) return;
+    const p = byId.get(c), d = map.getZoom() >= 15 ? detailFor(f) : null;
+    const addr = d && d.ai >= 0 && ADDR ? prettyAddr(ADDR.a[d.ai]) : null;
+    const kinds = PK.filter(([b]) => P0.pm & b).map(([, l]) => l).join(", ");
+    showTip(e.originalEvent, `<b>${addr ? esc(addr) : p ? esc(pretty(p.name)) : TYPES[P0.t]}</b>${addr ? `<br>${p ? esc(pretty(p.name)) + " portfolio" : TYPES[P0.t]}` : p ? `<br>${fmt(p.parcels)} properties · ${fmt(p.units)} units` : ""}
+      <div class="tt"><span>Built</span><b>${P0.yb || "–"}</b><span>Value/home</span><b>${VCL[P0.v]}</b>${d && d.sf ? `<span>Size</span><b>${fmt(d.sf)} sq ft${d.bd ? " · " + d.bd + " bd" : ""}</b>` : ""}
+      <span>Rental</span><b>${RS[P0.rs].replace(" (estimate)", "*")}</b><span>Wildfire</span><b>${FH[P0.fh]}</b>${kinds ? `<span>Permits</span><b>${kinds}</b>` : ""}${P0.y ? `<span>Bought</span><b>${P0.y}</b>` : ""}</div>
+      <span style="opacity:.7">Click for the full property card</span>`);
+  });
+  map.on("mouseleave", "parcels", () => { map.getCanvas().style.cursor = ""; setHover(null); hideTip(); });
+  map.on("click", e => {
+    hideTip(); popup.remove();
+    const hit = map.queryRenderedFeatures(e.point, { layers: ["parcels"] })[0];
+    if (!hit) return;
+    openParcelAt([e.lngLat.lng, e.lngLat.lat]);
+  });
+}
+
+/* ---------- selection + shareable URL ---------- */
+const DKEYS = { owner: "o", built: "b", value: "v", rent: "r", fire: "f", permit: "p", bought: "y" };
+function setHash() {
+  const q = new URLSearchParams();
+  if (state.view !== "portfolios") q.set("v", state.view);
+  if (state.sel != null) q.set("p", state.sel);
+  if (state.view === "property" && state.at) { q.set("at", state.at.map(x => x.toFixed(6)).join(",")); if (state.ptab !== "overview") q.set("t", state.ptab); }
+  if (state.mode !== "owner") q.set("m", state.mode);
+  for (const [k, H] of Object.entries(state.h)) if (H.size) q.set("h" + DKEYS[k], [...H].join("."));
+  if (state.pmReq.size) q.set("pq", [...state.pmReq].join("."));
+  if (!state.resOnly) q.set("res", "0"); if (state.onlyPort) q.set("port", "1"); if (state.year < 2027) q.set("yr", state.year);
+  if (!state.streets) q.set("st", "0"); if (state.sat) q.set("sat", "1");
+  if (mapReady) { const c = map.getCenter(); q.set("map", [map.getZoom().toFixed(2), c.lat.toFixed(5), c.lng.toFixed(5)].join("/")); }
+  const h = q.toString().replace(/%2C/g, ",").replace(/%2F/g, "/");
+  try { history.replaceState(null, "", h ? "#" + h : location.pathname + location.search); } catch (e) { }
+}
+function select(id, fly) {
+  state.sel = id; state.view = "portfolios"; setHash(); render(); applyMap();
+  if (id != null && fly && map) {
+    const p = byId.get(id), pts = p.list.filter(x => x.x);
+    if (pts.length) {
+      const b = pts.reduce((b, x) => [[Math.min(b[0][0], x.x), Math.min(b[0][1], x.y)], [Math.max(b[1][0], x.x), Math.max(b[1][1], x.y)]], [[180, 90], [-180, -90]]);
+      map.fitBounds(b, { padding: innerWidth < 760 ? 40 : { top: 90, bottom: 90, right: 90, left: 330 }, maxZoom: 16, duration: 900 });
+    }
+  }
+}
+function setHover(id) { state.hover = id; if (mapReady) map.setFilter("hover-line", ["==", ["get", "c"], id ?? -9]); }
+function fromHash(initial) {
+  const h = location.hash.slice(1);
+  if (/^p\d+$/.test(h)) { state.view = "portfolios"; state.sel = byId.has(+h.slice(1)) ? +h.slice(1) : null; render(); applyMap(); return; }
+  if (["trends", "method"].includes(h)) { state.view = h; render(); return; }
+  const q = new URLSearchParams(h);
+  state.view = ["property", "trends", "method"].includes(q.get("v")) ? q.get("v") : "portfolios";
+  state.sel = q.has("p") && byId.has(+q.get("p")) ? +q.get("p") : null;
+  if (q.has("m") && DIMS[q.get("m")]) state.mode = q.get("m");
+  state.h = {};
+  for (const [k, s] of Object.entries(DKEYS)) if (q.get("h" + s)) state.h[k] = new Set(q.get("h" + s).split(".").map(Number));
+  state.pmReq = new Set(q.get("pq") ? q.get("pq").split(".").map(Number) : []);
+  state.resOnly = q.get("res") !== "0"; state.onlyPort = q.get("port") === "1"; state.streets = q.get("st") !== "0"; state.sat = q.get("sat") === "1";
+  if (q.get("yr")) state.year = +q.get("yr");
+  if (q.get("t")) state.ptab = q.get("t");
+  if (initial && q.get("map")) { const m = q.get("map").split("/").map(Number); if (m.length === 3 && m.every(isFinite)) state.mapView = m; }
+  $("#onlyport").checked = state.onlyPort; $("#resonly").checked = state.resOnly; $("#ov-streets").checked = state.streets; $("#ov-sat").checked = state.sat;
+  if (state.year < 2027) { yr.value = state.year; $("#yr").textContent = state.year; }
+  buildModes(); buildLegend(); buildFilters();
+  if (state.view === "property" && q.get("at")) { const ll = q.get("at").split(",").map(Number); if (ll.length === 2 && ll.every(isFinite)) { openParcelAt(ll, {}); return; } }
+  render(); applyMap();
+}
+
+(async function boot() {
+  if (innerWidth < 760) $("#layers").open = false;
+  try {
+    const [p, s] = window.__EMBED ? [window.__EMBED.p, window.__EMBED.s] : await Promise.all([fetch("portfolios.json").then(r => r.json()), fetch("summary.json").then(r => r.json())]);
+    P = p; S = s; P.forEach(x => byId.set(x.id, x));
+  } catch (e) { $("#body").innerHTML = `<p class="note">Portfolio data did not load. Reload the page to try again.</p>`; return; }
+  fromHash(true);
+  (window.__EMBED ? Promise.resolve(window.__EMBED.addr) : fetch("addresses.json").then(r => r.json()))
+    .then(a => { ADDR = a; renderAddrResults(); if (state.view === "property" && state.card && state.card.p) renderProperty(); }).catch(() => { });
+  try { initMap(await loadTiles()); }
+  catch (e) { console.error(e); $("#loading .card").textContent = "The parcel map did not load. Reload the page to try again. The portfolio list still works."; }
+})();
+</script>

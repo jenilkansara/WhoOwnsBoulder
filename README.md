@@ -50,3 +50,14 @@ Run order: `pip install -r requirements.txt`, install tippecanoe, then run each 
 - Deed and SOS filing PDFs, which hold signer and organizer names, were not crawled, because the SOS site uses bot checks.
 - The assessor sales file has no buyer names, so the trend counts only homes the buyer still holds.
 - A shared mailing address can belong to a property manager or a law firm rather than the owner, so treat low-confidence portfolios as leads.
+
+## Property layers (added 2026-11-30)
+
+The map can color and filter every parcel by owner type, year built, value per home, City of Boulder rental license status, Boulder County wildfire hazard, permit kind (building, remodel, solar, ADU) and year bought. Clicking a parcel opens a property card with building facts, value and estimated tax, permits, rental license and wildfire hazard. Street names come from BRETSA street centerlines. The URL keeps the view, layer, filters and selected parcel, so any view can be shared.
+
+- `pipeline/fetch_layers.py` downloads the wildfire hazard raster, street centerlines and label glyphs.
+- `pipeline/m4b_property.py` builds per-account facts (assessor buildings, land, values, mill levy, sales, permits; rental licenses; wildfire hazard).
+- `pipeline/m4_build.py` writes `parcels.pmtiles` with layers `p` (parcels), `d` (property details, z15) and `s` (streets).
+- `pipeline/m5_web.py` assembles `index.html` from `web_src/template.html`.
+
+"Likely unlicensed rental" is an estimate (in city limits, owner billed at another street address, no license on file). On the public map it is shown only for companies and non-family trusts. The Colorado Forest Atlas risk service requires a login, so the county's own wildfire hazard map is used instead.

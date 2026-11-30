@@ -1,7 +1,8 @@
 """M4/M5 build: parcel tiles (PMTiles via tippecanoe) + portfolio/leaderboard/timeline JSON for the web map."""
 import duckdb, json, re, subprocess, collections, math, os
 con = duckdb.connect("../wob.duckdb")
-OUT = "../web"; os.makedirs(OUT, exist_ok=True)
+PRIVATE = bool(os.environ.get("PRIVATE"))  # private local build: owner names not withheld; never publish
+OUT = "../web_private" if PRIVATE else "../web"; os.makedirs(OUT, exist_ok=True)
 TYPES = ["person", "trust", "llc", "partnership", "corporation", "nonprofit_hoa", "government", "unknown"]
 PERSONAL_TRUST = re.compile(r"(REVOCABLE|LIVING|FAMILY|IRREVOCABLE|ESTATE OF|TRUSTEE|\bTRS?\b|\bTR\b)")
 
@@ -14,6 +15,7 @@ po = con.sql("""select strap, parcelno, owner_name, owner_type, is_res, units, t
 for _c in ["situs", "situs_city", "mcity", "mstate", "acq_deed", "owner_name", "aff_src", "lihtc_name"]: po[_c] = po[_c].fillna("")
 
 def display_name(r):
+    if PRIVATE: return r.owner_name or None
     if r.owner_type == "person": return None
     if r.owner_type == "trust" and PERSONAL_TRUST.search(r.owner_name.upper()): return None
     return r.owner_name
@@ -33,13 +35,8 @@ for f in gj["features"]:
     r, c = pick(by_parcel[pn])
     y = r.acq_date.year if r.acq_date is not None and not (isinstance(r.acq_date, float)) and str(r.acq_date) != "NaT" else 0
     feats.append({"type": "Feature", "geometry": f["geometry"],
-                  "properties": {"t": 8 if r.aff_src else TYPES.index(r.owner_type), "r": int(bool(r.is_res)), "c": int(c), "y": int(y)}})
+                  "properties": {"t": 8 if r.aff_src else TYPES.index(r.owner_type), "r": int(bool(r.is_res)), "c": int(c), "y": int(y)}, "_pn": pn, "_strap": r.strap})
 print("tile features", len(feats))
-json.dump({"type": "FeatureCollection", "features": feats}, open("/tmp/tiles_in.geojson", "w"))
-subprocess.run(["tippecanoe", "-o", f"{OUT}/parcels.pmtiles", "-f", "-l", "p", "-Z", "10", "-z", "15",
-                "--coalesce-densest-as-needed", "--detect-shared-borders", "--simplification=4",
-                "--no-tile-size-limit", "-q", "/tmp/tiles_in.geojson"], check=True)
-print("pmtiles MB", os.path.getsize(f"{OUT}/parcels.pmtiles") / 1e6)
 
 # centroids for portfolio parcels (for bounds + list)
 cent = {}
@@ -84,7 +81,7 @@ for cid, g in po[po.cluster.isin(shown)].groupby("cluster"):
                         "x": c[0] if c else None, "y": c[1] if c else None, "rl": int(rl.get(r.strap, 0)), "af": r.aff_src or None, "lh": r.lihtc_name or None})
     hq = collections.Counter(f"{r.mcity.title()}, {r.mstate}" for r in g.itertuples() if r.mcity)
     ports.append({"id": int(cid), "name": title.title() if title.isupper() else title, "names": [n for n, _ in names.most_common()],
-                  "n_names": int(m.n_names), "n_person": int(m.n_person_names),
+                  "n_names": int(m.n_names), "n_person": 0 if PRIVATE else int(m.n_person_names),
                   "parcels": int(m.res_parcels), "units": int(m.res_units or 0), "value": int(m.res_value or 0),
                   "conf": round(float(m.confidence), 2), "qc": round(float(m.share_qc_nominal or 0), 2),
                   "first": str(m.first_acq)[:10], "last": str(m.last_acq)[:10], "city": m.main_city.title() if m.main_city else "",
@@ -130,7 +127,7 @@ print(json.dumps({k: v for k, v in summary.items() if k != "timeline"}, default=
 # ---- address index for search (owner names only for companies / non-family trusts; individuals never named)
 cl_shown = shown
 addr = {"a": [], "x": [], "y": [], "t": [], "c": [], "n": [], "f": []}; names_tab = []; nidx = {}
-seen = set()
+seen = set(); addr_of_strap = {}
 for r in po.itertuples():
     if not r.situs or not re.match(r"^\d", r.situs): continue
     c = cent.get(r.parcelno)
@@ -142,6 +139,102 @@ for r in po.itertuples():
     if dn and dn not in nidx: nidx[dn] = len(names_tab); names_tab.append(dn)
     addr["a"].append(a); addr["x"].append(c[0]); addr["y"].append(c[1]); addr["t"].append(TYPES.index(r.owner_type)); addr["f"].append(r.aff_src or 0)
     addr["c"].append(int(r.cluster) if r.cluster in cl_shown else -1); addr["n"].append(nidx[dn] if dn else -1)
+    addr_of_strap[r.strap] = len(addr["a"]) - 1
 addr["names"] = names_tab
 json.dump(addr, open(f"{OUT}/addresses.json", "w"), separators=(",", ":"))
 print("addresses", len(addr["a"]), "MB", os.path.getsize(f"{OUT}/addresses.json") / 1e6)
+
+# ---- property layers (assessor facts, permits, rental licenses, wildfire hazard) + street labels -> one PMTiles
+import pandas as pd, numpy as np
+pr = con.sql("""select p.*, a.owner_name, f.fire, l.lst from prop p join accounts a on a.strap=p.strap left join p_fire f on f.parcelno=p.parcelno left join p_permit_list l on l.strap=p.strap""").df()
+for _c in ["built", "lic_units", "units", "sqft", "beds", "baths", "stories", "lot_sqft", "acres", "land_val", "bld_val", "total_val", "tax_est",
+           "tax_yr", "sale_price", "fire", "pm", "n_permits", "rent", "absentee", "in_city"]:
+    pr[_c] = pd.to_numeric(pr[_c].astype(object).where(pr[_c].notna(), None), errors="coerce").astype(float)
+pr["pm"] = pr.pm.fillna(0); pr["rent"] = pr.rent.fillna(0); pr["in_city"] = pr.in_city.fillna(0)
+pr["priv"] = (pr.owner_type == "person") | ((pr.owner_type == "trust") & pr.owner_name.fillna("").str.upper().str.contains(PERSONAL_TRUST.pattern.replace("(", "(?:", 1), regex=True))
+FAMILY = PERSONAL_TRUST
+def is_private_person(r):  # individuals and family trusts: never flagged or profiled on the public site
+    return r.owner_type == "person" or (r.owner_type == "trust" and FAMILY.search(owner_of.get(r.strap, "").upper() or "TRUST"))
+owner_of = dict(zip(po.strap, po.owner_name))
+def num(x, d=0):
+    try:
+        return d if x is None or x != x else x
+    except Exception: return d
+def ymd(x): return None if x is None or str(x) in ("NaT", "None", "nan") else str(x)[:10]
+pr["flag"] = (pr.rent == 4) & (PRIVATE | ~pr.priv)
+pr["builtv"] = pr.built.where(pr.built > 1800)
+pr["lic_exp_s"] = pr.lic_exp.astype(str).where(pr.lic_exp.notna(), None)
+gb = pr.groupby("parcelno")
+AG = gb.agg(n=("strap", "size"), un=("units", "sum"), sf=("sqft", "sum"), bd=("beds", "sum"), ba=("baths", "sum"), lot=("lot_sqft", "max"),
+            ac=("acres", "max"), lv=("land_val", "sum"), bv=("bld_val", "sum"), tv=("total_val", "sum"), tx=("tax_est", "sum"), np_=("n_permits", "sum"),
+            lic=("rent", lambda x: int((x == 1).sum())), lpr=("rent", lambda x: int((x == 2).sum())), lex=("rent", lambda x: int((x == 3).sum())),
+            flg=("flag", "sum"), lu=("lic_units", "sum"), le=("lic_exp_s", "max"), yb=("builtv", "min"), fh=("fire", "max"),
+            pm=("pm", lambda x: int(np.bitwise_or.reduce(x.astype(int).values))),
+            pb=("bld_last", "max"), pr_=("rem_last", "max"), ps=("solar_last", "max"), pa=("adu_last", "max")).to_dict("index")
+sale_last = pr.dropna(subset=["sale_date"]).sort_values("sale_date").groupby("parcelno").tail(1).set_index("parcelno")[["sale_date", "sale_price"]].to_dict("index")
+ltypes = pr.dropna(subset=["lic_type"]).groupby("parcelno").lic_type.agg(lambda x: "; ".join(sorted({t for v in x for t in v.split("; ")}))).to_dict()
+perm_of = collections.defaultdict(list)
+for pn, l in zip(pr.parcelno, pr.lst):
+    if isinstance(l, (list, np.ndarray)): perm_of[pn].extend(l)
+ROW = pr.set_index("strap").to_dict("index")
+first_of = pr.groupby("parcelno").strap.first().to_dict()
+details = []
+for k, f in enumerate(feats):
+    pn = f["_pn"]; A = AG.get(pn); P = f["properties"]
+    if A is None: P.update(yb=0, v=0, rs=0, pm=0, fh=0); continue
+    main = ROW.get(f["_strap"]) or ROW[first_of[pn]]; mstrap = f["_strap"] if f["_strap"] in ROW else first_of[pn]
+    rs = 4 if A["flg"] else 1 if A["lic"] else 2 if A["lpr"] else 3 if A["lex"] else 0
+    tv = float(num(A["tv"]))
+    vpu = tv / max(num(A["un"]), 1) if num(A["un"]) else tv  # assessed value per home, bucketed for styling (exact value is in layer d)
+    vc = 0 if not tv else 1 + sum(vpu >= b for b in (250e3, 500e3, 750e3, 1e6, 1.5e6, 2.5e6))
+    P.update(yb=int(num(A["yb"])), v=int(vc), rs=rs, pm=int(A["pm"]), fh=int(num(A["fh"])))
+    sale = sale_last.get(pn)
+    perms_all = sorted(perm_of.get(pn, []), key=lambda p: p["d"], reverse=True)
+    show_abs = PRIVATE or not main["priv"]
+    d = {"ai": addr_of_strap.get(mstrap, -1), "n": int(A["n"]), "un": int(num(A["un"])),
+         "sf": int(num(A["sf"])), "bd": int(num(A["bd"])), "ba": round(float(num(A["ba"])), 2), "st": float(num(main["stories"])),
+         "lot": int(num(A["lot"])), "ac": round(float(num(A["ac"])), 2), "ds": main["design"].strip().title() if isinstance(main["design"], str) else "",
+         "lv": int(num(A["lv"])), "bv": int(num(A["bv"])), "tv": int(tv), "tx": int(num(A["tx"])), "ty": int(num(main["tax_yr"])),
+         "sd": int(ymd(sale["sale_date"]).replace("-", "")) if sale else None, "sp": int(sale["sale_price"]) if sale else None,
+         **{code: (int(str(A[col])[:4]) if ymd(A[col]) else 0) for col, code in (("pb", "pb"), ("pr_", "pr"), ("ps", "ps"), ("pa", "pa"))},
+         "np": int(num(A["np_"])), "lic": int(A["lic"]), "lpr": int(A["lpr"]), "lex": int(A["lex"]), "flg": int(A["flg"]),
+         "lu": int(num(A["lu"])), "le": int(ymd(A["le"]).replace("-", "")) if ymd(A["le"]) else None, "lt": ltypes.get(pn, ""),
+         "ic": int(bool(main["in_city"])), "ab": int(bool(main["absentee"])) if show_abs and main["absentee"] == main["absentee"] else -1}
+    d = {a: b for a, b in d.items() if b not in (None, "", 0, 0.0, "[]") or a == "ai"}
+    details.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": list(cent.get(pn, (0, 0)))}, "properties": d})
+for f in feats: f.pop("_pn", None); f.pop("_strap", None)
+json.dump({"type": "FeatureCollection", "features": feats}, open("/tmp/tiles_in.geojson", "w"))
+json.dump({"type": "FeatureCollection", "features": [d for d in details if d["geometry"]["coordinates"] != [0, 0]]}, open("/tmp/tiles_d.geojson", "w"))
+# streets (BRETSA centerlines via Boulder County): class 1 highway, 2 arterial, 3 local, 4 other
+st = json.load(open("../raw/streets.geojson")); sf = []
+for f in st["features"]:
+    p = f["properties"]; code = p.get("FEATURETYPECODE") or ""
+    if not f.get("geometry") or code == "ROW": continue
+    cls = 1 if code[:2] in ("A1", "A2") else 2 if code[:2] == "A3" else 3 if code[:2] == "A4" else 4
+    sf.append({"type": "Feature", "geometry": f["geometry"], "properties": {"n": (p.get("LABELNAME") or "").strip(), "k": cls}})
+json.dump({"type": "FeatureCollection", "features": sf}, open("/tmp/tiles_s.geojson", "w"))
+subprocess.run(["tippecanoe", "-o", "/tmp/t_ps.pmtiles", "-f", "-Z", "10", "-z", "15",
+                "-L", json.dumps({"file": "/tmp/tiles_in.geojson", "layer": "p"}), "-L", json.dumps({"file": "/tmp/tiles_s.geojson", "layer": "s"}),
+                "-j", json.dumps({"s": ["any", ["<=", "k", 1], ["all", ["<=", "k", 2], [">=", "$zoom", 11]], ["all", ["<=", "k", 3], [">=", "$zoom", 13]], [">=", "$zoom", 14]]}),
+                "--detect-shared-borders", "--simplification=4", "--no-feature-limit", "--no-tile-size-limit", "-q"], check=True)
+subprocess.run(["tippecanoe", "-o", "/tmp/t_d.pmtiles", "-f", "-Z", "15", "-z", "15", "-r1", "-l", "d",
+                "--no-feature-limit", "--no-tile-size-limit", "-q", "/tmp/tiles_d.geojson"], check=True)
+subprocess.run(["tile-join", "-o", f"{OUT}/parcels.pmtiles", "-f", "--no-tile-size-limit", "-q", "/tmp/t_ps.pmtiles", "/tmp/t_d.pmtiles"], check=True)
+print("pmtiles MB", os.path.getsize(f"{OUT}/parcels.pmtiles") / 1e6)
+# legend counts for the layer panel
+cnt = collections.Counter()
+for f in feats:
+    P = f["properties"]
+    if not P["r"]: continue
+    cnt[("rs", P["rs"])] += 1; cnt[("fh", P["fh"])] += 1; cnt[("v", P["v"])] += 1
+    import bisect
+    cnt[("yb", 0 if not P["yb"] else bisect.bisect_right([1940, 1960, 1980, 2000, 2015], P["yb"]) + 1)] += 1
+    cnt[("y", 0 if not P["y"] else bisect.bisect_right([1990, 2000, 2010, 2015, 2020, 2023], P["y"]) + 1)] += 1
+    top = 8 if P["pm"] & 8 else 4 if P["pm"] & 4 else 1 if P["pm"] & 1 else 2 if P["pm"] & 2 else 0
+    cnt[("pmtop", top)] += 1
+    for b in (1, 2, 4, 8):
+        if P["pm"] & b: cnt[("pm", b)] += 1
+summary["layer_counts"] = {f"{a}{b}": n for (a, b), n in cnt.items()}
+summary["tile_parts"] = [f"tiles-{i + 1}.txt" for i in range(math.ceil(os.path.getsize(f"{OUT}/parcels.pmtiles") * 4 / 3 / 12_000_000))]
+json.dump(summary, open(f"{OUT}/summary.json", "w"), default=str)
+print(summary["layer_counts"])
