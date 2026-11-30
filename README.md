@@ -1,6 +1,6 @@
 # Who Owns Boulder
 
-**Live map:** https://jenilkansara.github.io/who-owns-boulder/
+**Live map:** https://jenilkansara.github.io/WhoOwnsBoulder/
 
 This project finds which Boulder County homes are owned by LLCs, partnerships, corporations and trusts. It then links those shell entities into the hidden portfolios of the operators behind them.
 
