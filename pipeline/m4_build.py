@@ -4,6 +4,8 @@ con = duckdb.connect("../wob.duckdb")
 PRIVATE = bool(os.environ.get("PRIVATE"))  # private local build: owner names not withheld; never publish
 OUT = "../web_private" if PRIVATE else "../web"; os.makedirs(OUT, exist_ok=True)
 TYPES = ["person", "trust", "llc", "partnership", "corporation", "nonprofit_hoa", "government", "unknown"]
+UNIV = re.compile(r"REGENTS OF (THE )?UNIVERSITY|^UNIVERSITY OF COLORADO( FOUNDATION| REGENTS|$)|^NAROPA UNIVERSITY|^COLORADO STATE BOARD OF AGRICULTURE")
+is_univ = lambda r: bool(UNIV.search((r.owner_name or "").upper()))
 PERSONAL_TRUST = re.compile(r"(REVOCABLE|LIVING|FAMILY|IRREVOCABLE|ESTATE OF|TRUSTEE|\bTRS?\b|\bTR\b)")
 
 # displayed portfolios: >=3 residential parcels, at least one company owner, not homebuilder inventory
@@ -35,7 +37,7 @@ for f in gj["features"]:
     r, c = pick(by_parcel[pn])
     y = r.acq_date.year if r.acq_date is not None and not (isinstance(r.acq_date, float)) and str(r.acq_date) != "NaT" else 0
     feats.append({"type": "Feature", "geometry": f["geometry"],
-                  "properties": {"t": 8 if r.aff_src else TYPES.index(r.owner_type), "r": int(bool(r.is_res)), "c": int(c), "y": int(y)}, "_pn": pn, "_strap": r.strap})
+                  "properties": {"t": 9 if is_univ(r) else 8 if r.aff_src else TYPES.index(r.owner_type), "r": int(bool(r.is_res)), "c": int(c), "y": int(y)}, "_pn": pn, "_strap": r.strap})
 print("tile features", len(feats))
 
 # centroids for portfolio parcels (for bounds + list)
@@ -157,7 +159,7 @@ for r in po.itertuples():
     seen.add(a)
     dn = display_name(r)
     if dn and dn not in nidx: nidx[dn] = len(names_tab); names_tab.append(dn)
-    addr["a"].append(a); addr["x"].append(c[0]); addr["y"].append(c[1]); addr["t"].append(TYPES.index(r.owner_type)); addr["f"].append(r.aff_src or 0)
+    addr["a"].append(a); addr["x"].append(c[0]); addr["y"].append(c[1]); addr["t"].append(9 if is_univ(r) else TYPES.index(r.owner_type)); addr["f"].append(r.aff_src or 0)
     addr["c"].append(int(r.cluster) if r.cluster in cl_shown else -1); addr["n"].append(nidx[dn] if dn else -1)
     addr_of_strap[r.strap] = len(addr["a"]) - 1
 addr["names"] = names_tab
@@ -262,6 +264,7 @@ for f in feats:
     cnt[("pmtop", top)] += 1
     for b in (1, 2, 4, 8):
         if P["pm"] & b: cnt[("pm", b)] += 1
+summary["univ_parcels"] = sum(1 for f in feats if f["properties"]["t"] == 9)
 summary["layer_counts"] = {f"{a}{b}": n for (a, b), n in cnt.items()}
 summary["tile_parts"] = [f"tiles-{i + 1}.txt" for i in range(math.ceil(os.path.getsize(f"{OUT}/parcels.pmtiles") * 4 / 3 / 12_000_000))]
 json.dump(summary, open(f"{OUT}/summary.json", "w"), default=str)

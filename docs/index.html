@@ -319,13 +319,14 @@ function pretty(n) {
   }).join("");
 }
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const TYPES = ["Individual", "Trust", "LLC", "Partnership", "Corporation", "HOA or nonprofit", "Government", "Unknown", "Affordable housing"];
+const TYPES = ["Individual", "Trust", "LLC", "Partnership", "Corporation", "HOA or nonprofit", "Government", "Unknown", "Affordable housing", "University"];
 const GROUPS = [
   { key: "person", label: "Individuals", types: [0, 7], color: "--c-person" },
   { key: "trust", label: "Trusts", types: [1], color: "--c-trust" },
   { key: "company", label: "LLCs, partnerships, corporations", types: [2, 3, 4], color: "--c-company" },
   { key: "aff", label: "Affordable housing", types: [8], color: "--c-other" },
-  { key: "other", label: "HOAs, nonprofits, public", types: [5, 6], color: "--c-misc" }
+  { key: "other", label: "HOAs, nonprofits, public", types: [5, 6], color: "--c-misc" },
+  { key: "univ", label: "University", types: [9], color: "--c-violet" }
 ];
 const state = { hideAff: false, view: "portfolios", sel: null, hover: null, year: 2027, onlyPort: false, resOnly: true,
   sort: "units", hiddenOnly: false, q: "", shown: 40, mode: "owner", h: {}, pmReq: new Set(), streets: true, outline: true, sat: false,
@@ -558,7 +559,7 @@ function renderTrends() {
   $("#body").innerHTML = `
     <div class="prose"><p>Companies own <b>${(100 * cp / tp).toFixed(1)}%</b> of residential properties in Boulder County but <b>${(100 * cu / tu).toFixed(0)}%</b> of housing units, because they hold most apartment buildings.</p></div>
     <h3>Who owns the homes today</h3>
-    <div class="legendrow">${GROUPS.map(g => `<span><i class="sw" style="background:var(${g.color})"></i>${g.label}</span>`).join("")}</div>
+    <div class="legendrow">${GROUPS.slice(0, 5).map(g => `<span><i class="sw" style="background:var(${g.color})"></i>${g.label}</span>`).join("")}</div>
     ${stackBars()}
     ${(() => { const T = Object.fromEntries(S.trusts.map(r => [r.k, r])), tot = S.trusts.reduce((a, r) => a + r.parcels, 0), g = k => T[k] || { parcels: 0, units: 0 };
       const A = Object.fromEntries(S.breakdown2.map(r => [r.grp, r])).affordable || { parcels: 0, units: 0 };
@@ -749,10 +750,10 @@ const RCOL = () => [css("--c-person"), css("--c-trust"), css("--c-other"), css("
 const FCOL = () => [css("--c-person"), css("--h1"), css("--h2"), css("--h3"), css("--h4")];
 const PCOL = () => ({ 0: css("--c-person"), 1: css("--c-trust"), 2: css("--c-company"), 4: css("--c-yellow"), 8: css("--c-violet") });
 const DIMS = {
-  owner: { label: "Owner type", expr: ["match", ["get", "t"], [0, 7], 0, 1, 1, [2, 3, 4], 2, 8, 3, [5, 6], 4, 0],
+  owner: { label: "Owner type", expr: ["match", ["get", "t"], [0, 7], 0, 1, 1, [2, 3, 4], 2, 8, 3, [5, 6], 4, 9, 5, 0],
     classes: () => GROUPS.map((g, i) => ({ id: i, label: g.label, color: css(g.color) })),
-    count: () => { const m = { person: 0, unknown: 0, trust: 1, llc: 2, partnership: 2, corporation: 2, affordable: 3, nonprofit_hoa: 4, government: 4 }, a = [0, 0, 0, 0, 0]; S.breakdown2.forEach(r => a[m[r.grp]] += r.parcels); return a; },
-    note: "Affordable housing is pulled out of every owner type. Individuals' names are never shown." },
+    count: () => { const m = { person: 0, unknown: 0, trust: 1, llc: 2, partnership: 2, corporation: 2, affordable: 3, nonprofit_hoa: 4, government: 4 }, a = [0, 0, 0, 0, 0, S.univ_parcels || 0]; S.breakdown2.forEach(r => a[m[r.grp]] += r.parcels); return a; },
+    note: () => "Affordable housing is pulled out of every owner type. University: land the CU Regents, CU Foundation, Naropa or CSU's board hold (all tax-exempt, shown even with Homes only on)." + (window.__PRIVATE ? "" : " Individuals' names are never shown.") },
   built: { label: "Year built", expr: ["step", ["get", "yb"], 0, 1, 1, 1940, 2, 1960, 3, 1980, 4, 2000, 5, 2015, 6],
     classes: () => { const r = RAMP(); return ["Unknown or vacant", "Before 1940", "1940–1959", "1960–1979", "1980–1999", "2000–2014", "2015 and later"].map((l, i) => ({ id: i, label: l, color: i ? r[[0, 0, 1, 2, 4, 5, 6][i]] : css("--c-person") })); },
     cnt: "yb", note: "Oldest building on the parcel, from the Assessor." },
@@ -829,7 +830,7 @@ $("#ov-sat").addEventListener("change", e => { state.sat = e.target.checked; app
 function colorExpr() {
   const D = DIMS[state.mode], m = ["match", D.expr];
   D.classes().forEach(c => m.push(c.id, c.color)); m.push(css("--c-person"));
-  return state.resOnly ? ["case", ["==", ["get", "r"], 0], css("--c-misc"), m] : m;
+  return state.resOnly ? ["case", ["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], css("--c-misc"), m] : m;
 }
 function applyMap() {
   if (!mapReady) return;
@@ -837,7 +838,7 @@ function applyMap() {
   const conds = ["case"];
   for (const [k, H] of Object.entries(state.h)) if (H.size) conds.push(["in", DIMS[k].expr, ["literal", [...H]]], 0.04);
   if (state.pmReq.size) conds.push(["!", ["all", ...[...state.pmReq].map(bit)]], 0.04);
-  if (state.resOnly) conds.push(["==", ["get", "r"], 0], 0.2);
+  if (state.resOnly) conds.push(["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], 0.2);
   if (state.onlyPort) conds.push(["<", ["get", "c"], 0], 0.07);
   if (state.year < 2027) conds.push([">", ["get", "y"], state.year], 0.06);
   if (state.sel != null) conds.push(["!=", ["get", "c"], state.sel], ["*", 0.35, base]);
