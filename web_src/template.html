@@ -189,6 +189,7 @@ svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
 .chk { display: flex; gap: 6px; align-items: center; font-size: 12px; cursor: pointer; margin: 3px 0; }
 .badge { background: var(--c-hl); color: #fff; border-radius: 99px; font-size: 11px; padding: 0 6px; font-weight: 600; }
 /* property card */
+.ownerline { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; } .ownerline span { display: block; font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; } .ownerline b { font-size: 15px; }
 .ent { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; margin: 6px 0; }
 .ent .entn { font-weight: 600; } .ent .entm { color: var(--ink-2); font-size: 12px; margin: 2px 0 8px; }
 .ptabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 12px 0 10px; }
@@ -676,7 +677,8 @@ function renderProperty() {
   const T = state.ptab;
   let body = "";
   if (T === "overview") {
-    body = `<div class="facts">${stat("Year built", p.yb || "–")}${stat("Finished sq ft", d.sf ? fmt(d.sf) : "–")}${stat("Bedrooms", d.bd ? fmt(d.bd) : "–")}${stat("Bathrooms", d.ba ? +d.ba.toFixed(2) : "–")}
+    body = `<div class="ownerline"><span>Owner</span><b>${ai >= 0 && ADDR ? ownerBase(ai) : TYPES[p.t]}</b></div>
+      <div class="facts">${stat("Year built", p.yb || "–")}${stat("Finished sq ft", d.sf ? fmt(d.sf) : "–")}${stat("Bedrooms", d.bd ? fmt(d.bd) : "–")}${stat("Bathrooms", d.ba ? +d.ba.toFixed(2) : "–")}
       ${stat("Lot size", d.lot ? fmt(d.lot) + " sq ft" + (d.ac >= 0.1 ? ` <small style="color:var(--ink-3)">(${d.ac} ac)</small>` : "") : d.ac ? d.ac + " acres" : "–")}${stat("Housing units", d.un ? fmt(d.un) : "–")}
       ${stat("Style", d.ds ? esc(d.ds) : "–")}${stat("Stories", d.st || "–")}</div>
       ${multi ? `<p class="note">This parcel holds <b>${fmt(d.n)}</b> assessor accounts, such as condo units. Square feet, rooms, values and tax are totals for all of them.</p>` : ""}`;
