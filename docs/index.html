@@ -614,6 +614,7 @@ function renderMethod() {
    <li><b>Build an evidence graph.</b> Two owners connect when they share a piece of evidence. Weights, strongest first: a multi-parcel deed or exact entity name (3.0), a “care of” contact, tax-bill mailing address or state filing mailing address (2.0), a filing principal address (1.5), a registered agent who is a person (1.2), entities formed within 7 days of each other by the same registered agent (1.0), and a registered-agent firm (0.5). Each weight is divided by log₂(1 + how many owners share it), and evidence shared by more than 25 to 150 owners is dropped. That keeps registered-agent firms and tax services from merging everything.</li>
    <li><b>Cluster</b> with Leiden (Constant Potts Model, resolution 0.15) on the weighted graph, not plain connected components. Confidence is the geometric mean of the edge probabilities, 1 − e<sup>−w</sup>, along the maximum spanning tree.</li>
    <li><b>Separate affordable housing.</b> A home counts as affordable if the assessor lists it as deed-restricted, if it matches a HUD tax-credit project by address or location, or if a nonprofit or public provider owns it, such as a housing authority, Thistle, Habitat or a community land trust. It gets its own color and is never mixed into the trust or company shares.</li>
+   <li><b>Public land.</b> Government and institutional owners are sorted into city or town, county, state, federal, university, school district, special district and ditch companies from the owner name and the tax-bill address. State land billed to the CU Regents counts as university, which is how CU's main campus shows up. Business leases on public land (possessory interests) never stand in for the landowner.</li>
    <li><b>Property layers.</b> Each parcel carries its oldest year built, value per home, permit kinds, rental license status and wildfire hazard. A home is a <i>likely unlicensed rental</i> only as an estimate: it is inside Boulder city limits, the owner's tax bill goes to another street address (a P.O. box in the same city does not count), and no license is on file for the account. ${window.__PRIVATE ? "" : "On this public map that flag is shown only for companies and non-family trusts. "}Estimated tax is assessed value times the tax area's mill levy, before credits.</li>
    <li><b>Portfolio signals.</b> Quitclaim deeds and transfers at $100 or less mark restructuring inside a portfolio. They are reported per portfolio rather than used as links.</li>
   </ol>
@@ -641,6 +642,8 @@ const RS = ["No license record", "Licensed rental", "License in process", "Licen
 const FH = ["Not rated", "Low", "Moderate", "High", "Very high"];
 const DEED = { WD: "Warranty deed", WJ: "Warranty deed (joint tenancy)", SW: "Special warranty deed", SJ: "Special warranty deed (joint tenancy)", QD: "Quitclaim deed", QC: "Quitclaim deed", QJ: "Quitclaim deed (joint tenancy)" };
 const ETYPE = { DLLC: "Colorado LLC", FLLC: "Out-of-state LLC", DPC: "Colorado corporation", FPC: "Out-of-state corporation", DNC: "Colorado nonprofit", FNC: "Out-of-state nonprofit", DLP: "Colorado limited partnership", DLLP: "Colorado LLP", DLLLP: "Colorado LLLP", FLP: "Out-of-state partnership" };
+const PUBK = ["Not public", "City or town", "County", "State", "Federal", "University", "School district", "Special district or authority", "Ditch or reservoir company"];
+const PUBCOL = () => [css("--c-person"), css("--c-trust"), css("--c-other"), css("--c-yellow"), css("--c-red"), css("--c-violet"), css("--c-company"), css("--q6"), css("--q2")];
 const CECL = ["No cases", "1 case", "2–4 cases", "5 or more", "Open case now"];
 const CECOL = () => [css("--c-person"), css("--q2"), css("--q4"), css("--q6"), css("--c-red")];
 const agS = a => !a ? a : /[a-z]/.test(a) ? a : pretty(a).replace(/\.$/, "");
@@ -678,10 +681,10 @@ function renderProperty() {
   const T = state.ptab;
   let body = "";
   if (T === "overview") {
-    body = `<div class="ownerline"><span>Owner</span><b>${ai >= 0 && ADDR ? ownerBase(ai) : TYPES[p.t]}</b></div>
+    body = `<div class="ownerline"><span>Owner</span><b>${ai >= 0 && ADDR ? ownerBase(ai) : TYPES[p.t]}</b>${p.pk ? `<small style="display:block;color:var(--ink-2);margin-top:2px">${PUBK[p.pk]}${d.ag ? " · " + esc(d.ag) : ""}</small>` : ""}</div>
       <div class="facts">${stat("Year built", p.yb || "–")}${stat("Finished sq ft", d.sf ? fmt(d.sf) : "–")}${stat("Bedrooms", d.bd ? fmt(d.bd) : "–")}${stat("Bathrooms", d.ba ? +d.ba.toFixed(2) : "–")}
       ${stat("Lot size", d.lot ? fmt(d.lot) + " sq ft" + (d.ac >= 0.1 ? ` <small style="color:var(--ink-3)">(${d.ac} ac)</small>` : "") : d.ac ? d.ac + " acres" : "–")}${stat("Housing units", d.un ? fmt(d.un) : "–")}
-      ${stat("Style", d.ds ? esc(d.ds) : "–")}${stat("Stories", d.st || "–")}</div>
+      ${stat("Style", d.ds ? esc(d.ds) : "–")}${stat("Stories", d.st || "–")}${d.lc ? stat("Assessor land use", esc(d.lc)) : ""}</div>
       ${multi ? `<p class="note">This parcel holds <b>${fmt(d.n)}</b> assessor accounts, such as condo units. Square feet, rooms, values and tax are totals for all of them.</p>` : ""}`;
   } else if (T === "value") {
     body = `<div class="facts">${stat("Land value", usd(d.lv))}${stat("Building value", usd(d.bv))}${stat("Total actual value", usd(d.tv))}${stat("Estimated tax" + (d.ty ? ` (${d.ty})` : ""), usd(d.tx))}
@@ -773,11 +776,14 @@ const DIMS = {
     classes: () => CECL.map((l, i) => ({ id: i, label: l, color: CECOL()[i] })),
     count: () => { const L = S.layer_counts || {}, a = [0, 0, 0, 0, 0]; for (let i = 0; i < 8; i++) a[i >= 4 ? 4 : i] += L["ce" + i] || 0; return a; },
     note: "City of Boulder code enforcement cases since 2018: trash, snow, weeds, obstructions, rental license and other violations. A case is a complaint, not a finding." },
+  public: { label: "Public land", expr: ["get", "pk"],
+    classes: () => PUBK.map((l, i) => ({ id: i, label: l, color: PUBCOL()[i] })), cnt: "pk",
+    note: "Who holds public and institutional land, from the owner name and where the tax bill goes. CU's main campus is deeded to the State of Colorado, with the bill sent to the CU Regents. Counts include non-home parcels." },
   bought: { label: "Year bought", expr: ["step", ["get", "y"], 0, 1, 1, 1990, 2, 2000, 3, 2010, 4, 2015, 5, 2020, 6, 2023, 7],
     classes: () => { const r = RAMP(); return ["Unknown", "Before 1990", "1990s", "2000s", "2010–2014", "2015–2019", "2020–2022", "2023 and later"].map((l, i) => ({ id: i, label: l, color: i ? r[i - 1] : css("--c-person") })); },
     cnt: "y", note: "Date of the current owner's deed." }
 };
-const FILTER_DIMS = ["owner", "rent", "code", "fire", "built", "value", "bought"];
+const FILTER_DIMS = ["owner", "public", "rent", "code", "fire", "built", "value", "bought"];
 function hidden(dim) { return state.h[dim] || (state.h[dim] = new Set()); }
 function nFilters() { return Object.values(state.h).reduce((a, s) => a + s.size, 0) + state.pmReq.size + (state.onlyPort ? 1 : 0); }
 function buildModes() {
@@ -830,7 +836,7 @@ $("#ov-sat").addEventListener("change", e => { state.sat = e.target.checked; app
 function colorExpr() {
   const D = DIMS[state.mode], m = ["match", D.expr];
   D.classes().forEach(c => m.push(c.id, c.color)); m.push(css("--c-person"));
-  return state.resOnly ? ["case", ["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], css("--c-misc"), m] : m;
+  return state.resOnly && state.mode !== "public" ? ["case", ["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], css("--c-misc"), m] : m;
 }
 function applyMap() {
   if (!mapReady) return;
@@ -838,7 +844,7 @@ function applyMap() {
   const conds = ["case"];
   for (const [k, H] of Object.entries(state.h)) if (H.size) conds.push(["in", DIMS[k].expr, ["literal", [...H]]], 0.04);
   if (state.pmReq.size) conds.push(["!", ["all", ...[...state.pmReq].map(bit)]], 0.04);
-  if (state.resOnly) conds.push(["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], 0.2);
+  if (state.resOnly && state.mode !== "public") conds.push(["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], 0.2);
   if (state.onlyPort) conds.push(["<", ["get", "c"], 0], 0.07);
   if (state.year < 2027) conds.push([">", ["get", "y"], state.year], 0.06);
   if (state.sel != null) conds.push(["!=", ["get", "c"], state.sel], ["*", 0.35, base]);
@@ -994,7 +1000,7 @@ function initMap(src) {
 }
 
 /* ---------- selection + shareable URL ---------- */
-const DKEYS = { owner: "o", built: "b", value: "v", rent: "r", fire: "f", permit: "p", bought: "y", code: "c" };
+const DKEYS = { owner: "o", built: "b", value: "v", rent: "r", fire: "f", permit: "p", bought: "y", code: "c", public: "g" };
 function setHash() {
   const q = new URLSearchParams();
   if (state.view !== "portfolios") q.set("v", state.view);

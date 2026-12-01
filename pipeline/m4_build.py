@@ -15,6 +15,32 @@ shown = {r[0] for r in con.sql("select cluster from shown").fetchall()}
 po = con.sql("""select strap, parcelno, owner_name, owner_type, is_res, units, total_val, acq_date, acq_price, acq_deed,
    coalesce(acq_quitclaim,false) acq_quitclaim, coalesce(acq_nominal,false) acq_nominal, cluster, situs, situs_city, mcity, mstate, account_type, a.aff_src, a.lihtc_name from parcel_owner left join affordable a using(strap)""").df()
 for _c in ["situs", "situs_city", "mcity", "mstate", "acq_deed", "owner_name", "aff_src", "lihtc_name"]: po[_c] = po[_c].fillna("")
+# ---- public owners by kind and agency (owner name + tax-bill mailing address); on-campus business leases (possessory interests) never define a parcel's owner
+PUBK = ["", "City or town", "County", "State", "Federal", "University", "School district", "Special district or authority", "Ditch or reservoir company"]
+def pub_kind(name, mail):
+    n = (name or "").upper(); m = (mail or "").upper()
+    if UNIV.search(n) or (re.search(r"^STATE OF COLO|^STATE BOARD", n) and re.search(r"UNIV|REGENTS|\bUCB\b|CAMPUS", m)): return 5, "Naropa University" if "NAROPA" in n else "Colorado State University" if "BOARD OF AGRICULTURE" in n else "University of Colorado"
+    if re.search(r"SCHOOL DIST|\bRE-?\s?\d|SCHOOL DISTRICT", n): return 6, ""
+    if re.search(r"DITCH|IRRIGAT|RESERVOIR (CO|COMPANY)|RESERVOIR & IRRIG|LAND & RESERVOIR", n): return 8, ""
+    if re.search(r"\b(LLC|INC|CORP|CORPORATION|LTD|LP|CREDIT UNION|MORTGAGE|SAVINGS|BANK)\b", n): return 0, ""
+    if re.search(r"^UNITED STATES|^U ?S ?A\b|^U S |^USA$|DEPT OF (THE )?INTERIOR|DEPARTMENT OF (THE )?INTERIOR|DEPARTMENT OF COMMERCE|NATIONAL (INSTITUTE|OCEANIC|PARK|FOREST)|BUREAU OF", n): return 4, ""
+    if re.search(r"TRANSPORTATION|HIGHWAY", n + " " + m) and re.search(r"^STATE|^COLORADO DEP|^DEPARTMENT OF TRANSP|^COLORADO DEPT|DEPT OF TRANSP|^STATE DEP", n): return 3, "Colorado Dept. of Transportation"
+    if re.search(r"^STATE OF COLO|^STATE |^COLORADO STATE|^COLORADO DEP|^COLORADO DIV|^STATE BOARD", n):
+        if re.search(r"LAND COMMISSIONERS", n): return 3, "State Land Board"
+        if re.search(r"HIGHWAY|TRANSPORTATION", m): return 3, "Colorado Dept. of Transportation"
+        if re.search(r"PARKS|WILDLIFE|NATURAL RESOURCES|6060 BROADWAY|1313 SHERMAN", m): return 3, "Colorado Parks and Wildlife / Natural Resources"
+        if re.search(r"LAND COMMISSIONERS", m): return 3, "State Land Board"
+        return 3, ""
+    if re.search(r"HOUSING AUTHORITY|METRO(POLITAN)? DIST|\bDIST\b|DISTRICT|AUTHORITY|REGIONAL TRANSPORTATION|SANITATION|FIRE PROT|WATER (DIST|&)|LIBRARY", n): return 7, ""
+    if re.search(r"^COUNTY OF|COUNTY COMMISSIONERS|^BOULDER COUNTY$|^BOULDER COUNTY ", n): return 2, ""
+    if re.search(r"^CITY OF|^CITY &|^TOWN OF|MUNICIPAL", n): return 1, ""
+    return 0, ""
+_pm = con.sql("select strap, owner_name, concat_ws(' ', mail_to, m1, m2) mail, account_type from accounts").df()
+_pm["k"] = [pub_kind(n, m) for n, m in zip(_pm.owner_name, _pm.mail)]
+PUB = {r.strap: r.k for r in _pm.itertuples() if r.k[0]}
+POSS = set(_pm.strap[_pm.account_type == "POSS INTEREST"])
+LUSE = dict(con.sql("""select strap, arg_max(trim(landClassDscr), try_cast(GIS_sqft as double)) from raw_land where status_cd like 'A%' and landClassDscr is not null group by 1""").fetchall())
+print("public accounts", collections.Counter(PUBK[v[0]] for v in PUB.values()))
 
 def display_name(r):
     if PRIVATE: return r.owner_name or None
@@ -26,7 +52,7 @@ def display_name(r):
 by_parcel = collections.defaultdict(list)
 for r in po.itertuples(): by_parcel[r.parcelno].append(r)
 def pick(rs):
-    rs = sorted(rs, key=lambda r: (not r.is_res, -(r.units or 0)))
+    rs = sorted(rs, key=lambda r: (r.strap in POSS, not r.is_res, -(r.units or 0), -(r.total_val or 0) if r.total_val == r.total_val else 0))
     c = next((r.cluster for r in rs if r.cluster in shown), -1)
     return rs[0], c
 gj = json.load(open("../raw/parcels.geojson"))
@@ -37,7 +63,7 @@ for f in gj["features"]:
     r, c = pick(by_parcel[pn])
     y = r.acq_date.year if r.acq_date is not None and not (isinstance(r.acq_date, float)) and str(r.acq_date) != "NaT" else 0
     feats.append({"type": "Feature", "geometry": f["geometry"],
-                  "properties": {"t": 9 if is_univ(r) else 8 if r.aff_src else TYPES.index(r.owner_type), "r": int(bool(r.is_res)), "c": int(c), "y": int(y)}, "_pn": pn, "_strap": r.strap})
+                  "properties": {"t": 9 if PUB.get(r.strap, (0,))[0] == 5 else 8 if r.aff_src else TYPES.index(r.owner_type), "pk": PUB.get(r.strap, (0,))[0], "r": int(bool(r.is_res)), "c": int(c), "y": int(y)}, "_pn": pn, "_strap": r.strap})
 print("tile features", len(feats))
 
 # centroids for portfolio parcels (for bounds + list)
@@ -150,7 +176,7 @@ print(json.dumps({k: v for k, v in summary.items() if k != "timeline"}, default=
 cl_shown = shown
 addr = {"a": [], "x": [], "y": [], "t": [], "c": [], "n": [], "f": []}; names_tab = []; nidx = {}
 seen = set(); addr_of_strap = {}
-for r in po.itertuples():
+for r in po.assign(_poss=po.strap.isin(POSS)).sort_values("_poss", kind="stable").itertuples():
     if not r.situs or not re.match(r"^\d", r.situs): continue
     c = cent.get(r.parcelno)
     if not c: continue
@@ -159,7 +185,7 @@ for r in po.itertuples():
     seen.add(a)
     dn = display_name(r)
     if dn and dn not in nidx: nidx[dn] = len(names_tab); names_tab.append(dn)
-    addr["a"].append(a); addr["x"].append(c[0]); addr["y"].append(c[1]); addr["t"].append(9 if is_univ(r) else TYPES.index(r.owner_type)); addr["f"].append(r.aff_src or 0)
+    addr["a"].append(a); addr["x"].append(c[0]); addr["y"].append(c[1]); addr["t"].append(9 if PUB.get(r.strap, (0,))[0] == 5 else TYPES.index(r.owner_type)); addr["f"].append(r.aff_src or 0)
     addr["c"].append(int(r.cluster) if r.cluster in cl_shown else -1); addr["n"].append(nidx[dn] if dn else -1)
     addr_of_strap[r.strap] = len(addr["a"]) - 1
 addr["names"] = names_tab
@@ -228,7 +254,7 @@ for k, f in enumerate(feats):
          "lu": int(num(A["lu"])), "le": int(ymd(A["le"]).replace("-", "")) if ymd(A["le"]) else None, "lt": ltypes.get(pn, ""),
          "nd": DH[0] if DH else 0, "sh": ";".join(DH[1]) if DH else "",
          "cn": int(C["n_code"]) if C else 0, "co": int(C["n_open"]) if C else 0, "cl": "~".join(C["code_lst"]) if C else "",
-         "en": ent_of_strap.get(mstrap, ""),
+         "en": ent_of_strap.get(mstrap, ""), "lc": (LUSE.get(mstrap) or "").title(), "ag": PUB.get(mstrap, (0, ""))[1],
          "ic": int(bool(main["in_city"])), "ab": int(bool(main["absentee"])) if show_abs and main["absentee"] == main["absentee"] else -1}
     d = {a: b for a, b in d.items() if b not in (None, "", 0, 0.0, "[]") or a == "ai"}
     details.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": list(cent.get(pn, (0, 0)))}, "properties": d})
@@ -255,6 +281,7 @@ print("pmtiles MB", os.path.getsize(f"{OUT}/parcels.pmtiles") / 1e6)
 cnt = collections.Counter()
 for f in feats:
     P = f["properties"]
+    cnt[("pk", P["pk"])] += 1
     if not P["r"]: continue
     cnt[("ce", P["ce"])] += 1; cnt[("rs", P["rs"])] += 1; cnt[("fh", P["fh"])] += 1; cnt[("v", P["v"])] += 1
     import bisect
