@@ -68,3 +68,9 @@ The map can color and filter every parcel by owner type, year built, value per h
 - **Code cases:** City of Boulder Code Enforcement cases since 2018 (CC0), matched to the parcel the case point falls in, or by street address (97% matched). New map mode "Code cases" and a property-card tab.
 - **State filings:** Colorado Secretary of State filing history (Socrata `casm-dbbj`) for the matched entities: formation, annual reports, agent changes, delinquency, dissolution. Colorado does not publish members or managers; individual registered agents are not named on the public map. New graph evidence: entities formed within 7 days by the same registered agent (weight 1.0, max 20 per group).
 - `pipeline/fetch_sos_history.py` downloads the filing history; `pipeline/m4c_records.py` builds the tables.
+
+## Zoning capacity and trees (added 2026-12-01)
+
+- **Zoning capacity (estimate):** City of Boulder zoning districts (city GIS) with the intensity standards of Boulder Revised Code 9-8-1 as amended by Ordinance 8666 (2025). Allowed homes = lot area ÷ lot area per home, or lot × FAR ÷ 1,000 sq ft where only FAR limits density, plus one ADU on low-density lots. Height, setbacks, coverage, parking, historic districts and site review are not modeled. Stacked condo footprints are counted once. `pipeline/m4d_zoning_trees.py`.
+- **Trees:** 49,589 public street and park trees from the city's tree inventory (`parks/TreesOpenData`), shown as points (layer `tr`, z14+) with species, trunk diameter, site and owner. Condition is not published.
+- **Canopy:** share of each lot under tree canopy from the city's 2021 NAIP land cover (PlanIT Geo), read from the cached map tiles at zoom 16 (`pipeline/fetch_canopy.py`).

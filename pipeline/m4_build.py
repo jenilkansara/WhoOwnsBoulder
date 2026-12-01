@@ -196,6 +196,9 @@ print("addresses", len(addr["a"]), "MB", os.path.getsize(f"{OUT}/addresses.json"
 import pandas as pd, numpy as np
 pr = con.sql("""select p.*, a.owner_name, f.fire, l.lst from prop p join accounts a on a.strap=p.strap left join p_fire f on f.parcelno=p.parcelno left join p_permit_list l on l.strap=p.strap""").df()
 CODE = con.sql("select * from p_code").df().set_index("parcelno").to_dict("index")
+ZONE = con.sql("select * from p_zone").df().set_index("parcelno").to_dict("index")
+CANOPY = dict(con.sql("select parcelno, canopy from p_canopy").fetchall())
+NTREE = dict(con.sql("select parcelno, n_trees from p_trees").fetchall())
 DEEDS = {s_: (n_, list(l_)) for s_, n_, l_ in con.sql("select strap, n_deeds, deeds from p_sales_hist").fetchall()}
 for _c in ["built", "lic_units", "units", "sqft", "beds", "baths", "stories", "lot_sqft", "acres", "land_val", "bld_val", "total_val", "tax_est",
            "tax_yr", "sale_price", "fire", "pm", "n_permits", "rent", "absentee", "in_city"]:
@@ -231,7 +234,7 @@ first_of = pr.groupby("parcelno").strap.first().to_dict()
 details = []
 for k, f in enumerate(feats):
     pn = f["_pn"]; A = AG.get(pn); P = f["properties"]
-    if A is None: P.update(yb=0, v=0, rs=0, pm=0, fh=0, ce=0); continue
+    if A is None: P.update(yb=0, v=0, rs=0, pm=0, fh=0, ce=0, zc=0, zg=0, cp=0); continue
     main = ROW.get(f["_strap"]) or ROW[first_of[pn]]; mstrap = f["_strap"] if f["_strap"] in ROW else first_of[pn]
     rs = 4 if A["flg"] else 1 if A["lic"] else 2 if A["lpr"] else 3 if A["lex"] else 0
     tv = float(num(A["tv"]))
@@ -239,7 +242,11 @@ for k, f in enumerate(feats):
     vc = 0 if not tv else 1 + sum(vpu >= b for b in (250e3, 500e3, 750e3, 1e6, 1.5e6, 2.5e6))
     C = CODE.get(pn)
     ce = 0 if not C else (1 if C["n_code"] == 1 else 2 if C["n_code"] <= 4 else 3) + (4 if C["n_open"] else 0)
-    P.update(yb=int(num(A["yb"])), v=int(vc), rs=rs, pm=int(A["pm"]), fh=int(num(A["fh"])), ce=int(ce))
+    Z = ZONE.get(pn); cv = CANOPY.get(pn)
+    gap = None if not Z or Z["allowed"] != Z["allowed"] else int(Z["gap"])
+    zc = 0 if gap is None else 1 if gap == 0 else 2 if gap == 1 else 3 if gap == 2 else 4 if gap <= 5 else 5 if gap <= 20 else 6
+    cp = 0 if cv is None else 1 + sum(cv >= b for b in (10, 20, 35, 50))
+    P.update(yb=int(num(A["yb"])), v=int(vc), rs=rs, pm=int(A["pm"]), fh=int(num(A["fh"])), ce=int(ce), zc=zc, zg=int(Z["zgroup"]) if Z else 0, cp=int(cp))
     DH = DEEDS.get(mstrap)
     sale = sale_last.get(pn)
     perms_all = sorted(perm_of.get(pn, []), key=lambda p: p["d"], reverse=True)
@@ -254,6 +261,8 @@ for k, f in enumerate(feats):
          "lu": int(num(A["lu"])), "le": int(ymd(A["le"]).replace("-", "")) if ymd(A["le"]) else None, "lt": ltypes.get(pn, ""),
          "nd": DH[0] if DH else 0, "sh": ";".join(DH[1]) if DH else "",
          "cn": int(C["n_code"]) if C else 0, "co": int(C["n_open"]) if C else 0, "cl": "~".join(C["code_lst"]) if C else "",
+         "zn": Z["zone"] if Z else "", "za": (int(Z["allowed"]) if Z and Z["allowed"] == Z["allowed"] else -1) if Z else None, "zr": Z["rule"] if Z else "",
+         "zl": int(Z["lot_sf"]) if Z else 0, "cv": cv, "nt": int(NTREE.get(pn, 0)),
          "en": ent_of_strap.get(mstrap, ""), "lc": (LUSE.get(mstrap) or "").title(), "ag": PUB.get(mstrap, (0, ""))[1],
          "ic": int(bool(main["in_city"])), "ab": int(bool(main["absentee"])) if show_abs and main["absentee"] == main["absentee"] else -1}
     d = {a: b for a, b in d.items() if b not in (None, "", 0, 0.0, "[]") or a == "ai"}
@@ -275,15 +284,17 @@ subprocess.run(["tippecanoe", "-o", "/tmp/t_ps.pmtiles", "-f", "-Z", "10", "-z",
                 "--detect-shared-borders", "--simplification=4", "--no-feature-limit", "--no-tile-size-limit", "-q"], check=True)
 subprocess.run(["tippecanoe", "-o", "/tmp/t_d.pmtiles", "-f", "-Z", "15", "-z", "15", "-r1", "-l", "d",
                 "--no-feature-limit", "--no-tile-size-limit", "-q", "/tmp/tiles_d.geojson"], check=True)
-subprocess.run(["tile-join", "-o", f"{OUT}/parcels.pmtiles", "-f", "--no-tile-size-limit", "-q", "/tmp/t_ps.pmtiles", "/tmp/t_d.pmtiles"], check=True)
+subprocess.run(["tippecanoe", "-o", "/tmp/t_tr.pmtiles", "-f", "-Z", "14", "-z", "15", "-r1", "-l", "tr",
+                "--no-feature-limit", "--no-tile-size-limit", "-q", "../raw/trees/tree_points.geojson"], check=True)
+subprocess.run(["tile-join", "-o", f"{OUT}/parcels.pmtiles", "-f", "--no-tile-size-limit", "-q", "/tmp/t_ps.pmtiles", "/tmp/t_d.pmtiles", "/tmp/t_tr.pmtiles"], check=True)
 print("pmtiles MB", os.path.getsize(f"{OUT}/parcels.pmtiles") / 1e6)
 # legend counts for the layer panel
 cnt = collections.Counter()
 for f in feats:
     P = f["properties"]
-    cnt[("pk", P["pk"])] += 1
+    cnt[("pk", P["pk"])] += 1; cnt[("zg", P["zg"])] += 1; cnt[("cp", P["cp"])] += 1
     if not P["r"]: continue
-    cnt[("ce", P["ce"])] += 1; cnt[("rs", P["rs"])] += 1; cnt[("fh", P["fh"])] += 1; cnt[("v", P["v"])] += 1
+    cnt[("ce", P["ce"])] += 1; cnt[("zc", P["zc"])] += 1; cnt[("rs", P["rs"])] += 1; cnt[("fh", P["fh"])] += 1; cnt[("v", P["v"])] += 1
     import bisect
     cnt[("yb", 0 if not P["yb"] else bisect.bisect_right([1940, 1960, 1980, 2000, 2015], P["yb"]) + 1)] += 1
     cnt[("y", 0 if not P["y"] else bisect.bisect_right([1990, 2000, 2010, 2015, 2020, 2023], P["y"]) + 1)] += 1

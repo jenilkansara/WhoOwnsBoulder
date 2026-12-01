@@ -16,6 +16,7 @@
   --q1: #cce3fd; --q2: #9dc8f7; --q3: #6aabf1; --q4: #338ced; --q5: #2370cd; --q6: #1757ac; --q7: #0e3d7e;
   --h1: #f6d37a; --h2: #f2a03d; --h3: #e0592a; --h4: #a8201a;
   --c-yellow: #f2a600; --c-red: #ec4647; --c-violet: #6a4ce2; --street: #ffffff;
+  --g1: #e3f1d4; --g2: #b9dc97; --g3: #7fbf5c; --g4: #43952f; --g5: #1d6418; --tree: #165c12;
   --good: #2b8a3e; --warn: #b26b00; --low: #c92a2a;
   --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -29,6 +30,7 @@
   --q1: #1757ac; --q2: #1b64be; --q3: #2370cd; --q4: #338ced; --q5: #6aabf1; --q6: #9dc8f7; --q7: #cce3fd;
   --h1: #8a6a1c; --h2: #c27a1e; --h3: #e0592a; --h4: #ff5a4a;
   --c-yellow: #d28e05; --c-red: #eb6263; --c-violet: #9887ef; --street: #2b3430;
+  --g1: #26361f; --g2: #35562a; --g3: #4b7d37; --g4: #68a84a; --g5: #93d26c; --tree: #b7ef8f;
  } }
 :root[data-theme="dark"] {
   --bg: #121614; --panel: #171c1a; --ink: #e9ece9; --ink-2: #a8b0ac; --ink-3: #78817c; --rule: #2a312e;
@@ -38,6 +40,7 @@
   --q1: #1757ac; --q2: #1b64be; --q3: #2370cd; --q4: #338ced; --q5: #6aabf1; --q6: #9dc8f7; --q7: #cce3fd;
   --h1: #8a6a1c; --h2: #c27a1e; --h3: #e0592a; --h4: #ff5a4a;
   --c-yellow: #d28e05; --c-red: #eb6263; --c-violet: #9887ef; --street: #2b3430;
+  --g1: #26361f; --g2: #35562a; --g3: #4b7d37; --g4: #68a84a; --g5: #93d26c; --tree: #b7ef8f;
  }
 html, body { height: 100%; }
 [hidden] { display: none !important; }
@@ -190,6 +193,7 @@ svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
 .badge { background: var(--c-hl); color: #fff; border-radius: 99px; font-size: 11px; padding: 0 6px; font-weight: 600; }
 /* property card */
 .ownerline { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; } .ownerline span { display: block; font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; } .ownerline b { font-size: 15px; }
+.treepop { color: #1a1a1a; font-size: 12px; } .treepop .tgrid { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0; font-size: 12px; } .treepop .tgrid span { color: #666; }
 .ent { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; margin: 6px 0; }
 .ent .entn { font-weight: 600; } .ent .entm { color: var(--ink-2); font-size: 12px; margin: 2px 0 8px; }
 .ptabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 12px 0 10px; }
@@ -242,7 +246,7 @@ svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
 <div class="app">
   <aside class="panel" aria-label="Portfolios and method">
     <div class="head">
-      <div class="brand">Who Owns Boulder<small>Who owns each home in Boulder County, what it is worth, its sales, permits, rental license, code cases and wildfire hazard.</small></div>
+      <div class="brand">Who Owns Boulder<small>Who owns each home in Boulder County, what it is worth, its sales, permits, rental license, code cases, wildfire hazard, zoning and trees.</small></div>
     </div>
     <div class="gsearch">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -604,6 +608,9 @@ function renderMethod() {
    <tr><td>Boulder County Land Use wildfire hazard raster (60 m)</td><td class="n">4 classes</td></tr>
    <tr><td>Colorado Secretary of State filing history for the ${fmt(Object.keys(ENT || {}).length || 5885)} matched entities: formation, annual reports, agent changes, delinquency, dissolution</td><td class="n">70,875 filings</td></tr>
    <tr><td>City of Boulder code enforcement cases, 2018 to now (CC0); 97% matched to a parcel</td><td class="n">27,485 cases</td></tr>
+   <tr><td>City of Boulder zoning districts; intensity standards from Boulder Revised Code 9-8-1 as amended by Ordinance 8666 (2025)</td><td class="n">383 districts</td></tr>
+   <tr><td>City of Boulder public tree inventory (street and park trees)</td><td class="n">49,589 trees</td></tr>
+   <tr><td>City of Boulder 2021 land cover (NAIP imagery, PlanIT Geo), tree canopy per lot</td><td class="n">~2 m pixels</td></tr>
    <tr><td>BRETSA street centerlines (Boulder County) for street names; 2026 county aerial photo</td><td class="n">37,883 streets</td></tr>
   </tbody></table>
   <h3>How it works</h3>
@@ -616,6 +623,7 @@ function renderMethod() {
    <li><b>Separate affordable housing.</b> A home counts as affordable if the assessor lists it as deed-restricted, if it matches a HUD tax-credit project by address or location, or if a nonprofit or public provider owns it, such as a housing authority, Thistle, Habitat or a community land trust. It gets its own color and is never mixed into the trust or company shares.</li>
    <li><b>Public land.</b> Government and institutional owners are sorted into city or town, county, state, federal, university, school district, special district and ditch companies from the owner name and the tax-bill address. State land billed to the CU Regents counts as university, which is how CU's main campus shows up. Business leases on public land (possessory interests) never stand in for the landowner.</li>
    <li><b>Property layers.</b> Each parcel carries its oldest year built, value per home, permit kinds, rental license status and wildfire hazard. A home is a <i>likely unlicensed rental</i> only as an estimate: it is inside Boulder city limits, the owner's tax bill goes to another street address (a P.O. box in the same city does not count), and no license is on file for the account. ${window.__PRIVATE ? "" : "On this public map that flag is shown only for companies and non-family trusts. "}Estimated tax is assessed value times the tax area's mill levy, before credits.</li>
+   <li><b>Zoning capacity (estimate).</b> Each lot inside Boulder city limits gets its zoning district from the city's map. Allowed homes = lot area ÷ the district's lot area per home (RR 30,000; RE 7,500; RL-1 7,000; RL-2 6,000 of open space; RMX-1 2,500 after Ordinance 8666; RM-1 2,000 of open space; RM-2/RM-3 3,500; RH-6 1,800; RMX-2 10 per acre). Where only a floor area ratio limits density (RH, business, mixed use, downtown), allowed homes = lot × FAR ÷ 1,000 sq ft. Low-density lots get one ADU, as state law requires. The gap is allowed minus the homes there now. Height, setbacks, coverage, parking, historic districts and site review are not modeled, so treat it as an upper-bound estimate.</li>
    <li><b>Portfolio signals.</b> Quitclaim deeds and transfers at $100 or less mark restructuring inside a portfolio. They are reported per portfolio rather than used as links.</li>
   </ol>
   <h3>Checks</h3>
@@ -642,6 +650,12 @@ const RS = ["No license record", "Licensed rental", "License in process", "Licen
 const FH = ["Not rated", "Low", "Moderate", "High", "Very high"];
 const DEED = { WD: "Warranty deed", WJ: "Warranty deed (joint tenancy)", SW: "Special warranty deed", SJ: "Special warranty deed (joint tenancy)", QD: "Quitclaim deed", QC: "Quitclaim deed", QJ: "Quitclaim deed (joint tenancy)" };
 const ETYPE = { DLLC: "Colorado LLC", FLLC: "Out-of-state LLC", DPC: "Colorado corporation", FPC: "Out-of-state corporation", DNC: "Colorado nonprofit", FNC: "Out-of-state nonprofit", DLP: "Colorado limited partnership", DLLP: "Colorado LLP", DLLLP: "Colorado LLLP", FLP: "Out-of-state partnership" };
+const ZCL = ["No estimate (outside city or no by-right housing)", "At or above what's allowed", "1 more home", "2 more homes", "3–5 more", "6–20 more", "21 or more"];
+const ZGL = ["Outside city zoning", "Low-density residential (RR, RE, RL)", "Medium and mixed residential (RMX, RM, MH)", "High-density residential (RH)", "Business, mixed use, downtown", "Industrial", "Public, agricultural, other"];
+const CPL = ["Not measured", "Under 10%", "10–20%", "20–35%", "35–50%", "50% or more"];
+const ZCCOL = () => { const r = RAMP(); return [css("--c-person"), r[0], r[2], r[3], r[4], r[5], r[6]]; };
+const ZGCOL = () => [css("--c-person"), css("--c-yellow"), css("--c-company"), css("--c-red"), css("--c-violet"), css("--c-trust"), css("--c-other")];
+const CPCOL = () => [css("--c-person"), css("--g1"), css("--g2"), css("--g3"), css("--g4"), css("--g5")];
 const PUBK = ["Not public", "City or town", "County", "State", "Federal", "University", "School district", "Special district or authority", "Ditch or reservoir company"];
 const PUBCOL = () => [css("--c-person"), css("--c-trust"), css("--c-other"), css("--c-yellow"), css("--c-red"), css("--c-violet"), css("--c-company"), css("--q6"), css("--q2")];
 const CECL = ["No cases", "1 case", "2–4 cases", "5 or more", "Open case now"];
@@ -676,7 +690,7 @@ function renderProperty() {
   const port = p.c >= 0 ? byId.get(p.c) : null;
   const title = ai >= 0 && ADDR ? prettyAddr(ADDR.a[ai]) : "Parcel without a street address";
   const multi = (d.n || 1) > 1;
-  const tabs = [["overview", "Overview"], ["value", "Value & tax"], ["sales", "Sales"], ["permits", "Permits"], ["rental", "Rental"], ["code", "Code cases"], ["risk", "Wildfire"]];
+  const tabs = [["overview", "Overview"], ["value", "Value & tax"], ["sales", "Sales"], ["zoning", "Zoning"], ["permits", "Permits"], ["rental", "Rental"], ["code", "Code cases"], ["trees", "Trees"], ["risk", "Wildfire"]];
   if (d.en) tabs.splice(1, 0, ["entity", "Owner filing"]);
   const T = state.ptab;
   let body = "";
@@ -690,6 +704,19 @@ function renderProperty() {
     body = `<div class="facts">${stat("Land value", usd(d.lv))}${stat("Building value", usd(d.bv))}${stat("Total actual value", usd(d.tv))}${stat("Estimated tax" + (d.ty ? ` (${d.ty})` : ""), usd(d.tx))}
       ${stat("Last sale", d.sd ? mdy(d.sd) : "–")}${stat("Sale price", usd(d.sp))}${stat("Current owner since", p.y || "–")}${stat("Value per home", VCL[p.v])}</div>
       <p class="note">Values are the Assessor's ${d.ty || 2026} actual values. Estimated tax is the assessed value times the tax area's mill levy, before credits and exemptions such as the senior homestead exemption. The bill can differ. Last sale is the latest deed with a price above $100.</p>`;
+  } else if (T === "zoning") {
+    if (!d.zn) body = `<p class="note">This parcel is outside the City of Boulder's zoning map, so there is no capacity estimate. County and other towns' zoning is not included.</p>`;
+    else {
+      const ex = d.un || 0, al = d.za;
+      body = `<p><span class="status"><i style="background:${ZGCOL()[p.zg]}"></i>${esc(d.zn)} · ${ZGL[p.zg]}</span></p>
+      ${al >= 0 ? `<div class="facts">${stat("Homes allowed (estimate)", fmt(al))}${stat("Homes there now", fmt(ex))}${stat("Room for more", al > ex ? `<span style="color:var(--q6)">+${fmt(al - ex)}</span>` : "None")}${stat("Lot size", fmt(d.zl) + " sq ft")}</div>
+      <p class="note"><b>Rule used:</b> ${esc(d.zr)}.</p>` : `<p class="note">${esc(d.zr || "No by-right housing estimate for this district")}. Industrial, public, agricultural, flex and enclave districts are not estimated.</p>`}
+      <p class="note">This is an estimate of what the zoning's density limits allow, not an approval. Height, setbacks, building coverage, parking, historic district rules, site review and the 2025 duplex-near-transit rule can raise or lower the real number. Source: City of Boulder zoning districts; Boulder Revised Code 9-8-1 intensity standards as amended by Ordinance 8666 (2025).</p>`;
+    }
+  } else if (T === "trees") {
+    body = `<div class="facts">${stat("Tree canopy on the lot", p.cp ? (d.cv || 0) + "%" : "Not measured")}${stat("Public trees at this lot", fmt(d.nt || 0))}</div>
+      ${p.cp ? `<div class="hzbar">${[1, 2, 3, 4, 5].map(i => `<i class="${i === p.cp ? "on" : ""}" style="background:${CPCOL()[i]}" title="${CPL[i]}"></i>`).join("")}</div>` : ""}
+      <p class="note">Canopy is the share of the lot covered by tree crowns in the City of Boulder's 2021 land-cover map (NAIP imagery, classified by PlanIT Geo), read at about 2 m resolution. Public trees are street and park trees from the city's tree inventory within about 20 m of the lot. Switch the map to <b>Trees &amp; canopy</b> and zoom in to click individual trees. ${p.cp ? "" : "Canopy is measured only inside city limits."}</p>`;
   } else if (T === "sales") {
     const rows = (d.sh || "").split(";").filter(Boolean).map(x => x.split("|"));
     body = rows.length ? `<div class="tablewrap"><table class="props"><thead><tr><th>Recorded</th><th>Deed</th><th style="text-align:right">Price</th></tr></thead><tbody>
@@ -779,11 +806,20 @@ const DIMS = {
   public: { label: "Public land", expr: ["get", "pk"],
     classes: () => PUBK.map((l, i) => ({ id: i, label: l, color: PUBCOL()[i] })), cnt: "pk",
     note: "Who holds public and institutional land, from the owner name and where the tax bill goes. CU's main campus is deeded to the State of Colorado, with the bill sent to the CU Regents. Counts include non-home parcels." },
+  zoning: { label: "Zoning capacity", expr: ["get", "zc"],
+    classes: () => ZCL.map((l, i) => ({ id: i, label: l, color: ZCCOL()[i] })), cnt: "zc",
+    note: "ESTIMATE of extra homes the zoning allows beyond what exists, inside Boulder city limits. Uses lot area per home or floor area ratio from the city's intensity standards (as amended in 2025) and one ADU on low-density lots. Ignores height, setbacks, parking, historic districts and site review." },
+  zdist: { label: "Zoning district", expr: ["get", "zg"],
+    classes: () => ZGL.map((l, i) => ({ id: i, label: l, color: ZGCOL()[i] })), cnt: "zg",
+    note: "City of Boulder zoning districts. Counts include non-home parcels." },
+  canopy: { label: "Trees & canopy", expr: ["get", "cp"],
+    classes: () => CPL.map((l, i) => ({ id: i, label: l, color: CPCOL()[i] })), cnt: "cp",
+    note: "Share of each lot under tree canopy, from the city's 2021 land-cover map. Zoom in to see the 49,589 public trees in the city's inventory; click one for its details. Counts include non-home parcels." },
   bought: { label: "Year bought", expr: ["step", ["get", "y"], 0, 1, 1, 1990, 2, 2000, 3, 2010, 4, 2015, 5, 2020, 6, 2023, 7],
     classes: () => { const r = RAMP(); return ["Unknown", "Before 1990", "1990s", "2000s", "2010–2014", "2015–2019", "2020–2022", "2023 and later"].map((l, i) => ({ id: i, label: l, color: i ? r[i - 1] : css("--c-person") })); },
     cnt: "y", note: "Date of the current owner's deed." }
 };
-const FILTER_DIMS = ["owner", "public", "rent", "code", "fire", "built", "value", "bought"];
+const FILTER_DIMS = ["owner", "zoning", "canopy", "public", "rent", "code", "fire", "built", "value", "bought"];
 function hidden(dim) { return state.h[dim] || (state.h[dim] = new Set()); }
 function nFilters() { return Object.values(state.h).reduce((a, s) => a + s.size, 0) + state.pmReq.size + (state.onlyPort ? 1 : 0); }
 function buildModes() {
@@ -836,7 +872,7 @@ $("#ov-sat").addEventListener("change", e => { state.sat = e.target.checked; app
 function colorExpr() {
   const D = DIMS[state.mode], m = ["match", D.expr];
   D.classes().forEach(c => m.push(c.id, c.color)); m.push(css("--c-person"));
-  return state.resOnly && state.mode !== "public" ? ["case", ["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], css("--c-misc"), m] : m;
+  return state.resOnly && !["public", "zdist", "canopy"].includes(state.mode) ? ["case", ["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], css("--c-misc"), m] : m;
 }
 function applyMap() {
   if (!mapReady) return;
@@ -844,7 +880,7 @@ function applyMap() {
   const conds = ["case"];
   for (const [k, H] of Object.entries(state.h)) if (H.size) conds.push(["in", DIMS[k].expr, ["literal", [...H]]], 0.04);
   if (state.pmReq.size) conds.push(["!", ["all", ...[...state.pmReq].map(bit)]], 0.04);
-  if (state.resOnly && state.mode !== "public") conds.push(["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], 0.2);
+  if (state.resOnly && !["public", "zdist", "canopy"].includes(state.mode)) conds.push(["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], 0.2);
   if (state.onlyPort) conds.push(["<", ["get", "c"], 0], 0.07);
   if (state.year < 2027) conds.push([">", ["get", "y"], state.year], 0.06);
   if (state.sel != null) conds.push(["!=", ["get", "c"], state.sel], ["*", 0.35, base]);
@@ -861,6 +897,8 @@ function applyMap() {
   map.setPaintProperty("bg", "background-color", css("--map-ground"));
   map.setPaintProperty("outline", "line-color", css("--parcel-line"));
   map.setLayoutProperty("outline", "visibility", state.outline ? "visible" : "none");
+  map.setLayoutProperty("trees", "visibility", state.mode === "canopy" ? "visible" : "none");
+  map.setPaintProperty("trees", "circle-color", css("--tree"));
   map.setPaintProperty("streets", "line-color", css("--street"));
   map.setPaintProperty("street-labels", "text-color", css("--ink-2"));
   map.setPaintProperty("street-labels", "text-halo-color", css("--map-ground"));
@@ -931,6 +969,13 @@ function resolveParcel(ll, opts) {
   if (state.view === "property") renderProperty();
 }
 let hashT = null;
+function treeHtml(t) {
+  const row = (k, v) => v && v !== "None" ? `<span>${k}</span><b>${esc(v)}</b>` : "";
+  return `<div class="treepop"><b style="font-size:14px">${esc(t.n || t.g || "Tree")}</b>${t.l ? `<br><i>${esc(t.l)}${t.cv ? " '" + esc(t.cv) + "'" : ""}</i>` : ""}
+    <div class="tgrid">${row("Trunk diameter", t.d ? t.d + " in" : "")}${row("Leaf", t.lc)}${row("Location", t.lt === "Park" ? "Park" + (t.pk ? ": " + t.pk : "") : t.lt ? "Street tree" : "")}${row("Site", t.st && t.st !== "Not Applicable" ? t.st : "")}
+    ${row("Owned by", t.o)}${row("Cared for by", t.mb)}${row("Note", t.nt)}${row("Program", t.pj)}${row("Tree ID", t.id)}</div>
+    <span style="opacity:.7;font-size:11px">City of Boulder public tree inventory. Condition is not published.</span></div>`;
+}
 function initMap(src) {
   glyphProtocol();
   const protocol = new pmtiles.Protocol(); maplibregl.addProtocol("pmtiles", protocol.tile);
@@ -956,6 +1001,9 @@ function initMap(src) {
         { id: "sel-fill", type: "fill", source: "p", "source-layer": "p", filter: ["==", ["get", "c"], -9], paint: { "fill-color": css("--c-hl"), "fill-opacity": 0.55 } },
         { id: "sel-line", type: "line", source: "p", "source-layer": "p", filter: ["==", ["get", "c"], -9], paint: { "line-color": css("--c-hl"), "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2, 16, 3] } },
         { id: "hover-line", type: "line", source: "p", "source-layer": "p", filter: ["==", ["get", "c"], -9], paint: { "line-color": css("--c-hl"), "line-width": 2.5 } },
+        { id: "trees", type: "circle", source: "p", "source-layer": "tr", minzoom: 14, layout: { visibility: "none" },
+          paint: { "circle-color": css("--tree"), "circle-opacity": 0.85, "circle-stroke-color": css("--map-ground"), "circle-stroke-width": 0.8,
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["interpolate", ["linear"], ["coalesce", ["get", "d"], 0], 0, 1.2, 30, 3], 18, ["interpolate", ["linear"], ["coalesce", ["get", "d"], 0], 0, 3, 12, 6, 30, 12, 50, 16]] } },
         { id: "pick-line", type: "line", source: "pick", paint: { "line-color": css("--c-hl"), "line-width": 3.5 } },
         { id: "street-labels", type: "symbol", source: "p", "source-layer": "s", filter: ["!=", ["get", "n"], ""],
           layout: { "symbol-placement": "line", "text-field": ["get", "n"], "text-font": ["match", ["get", "k"], [1, 2], ["literal", ["Noto Sans Medium"]], ["literal", ["Noto Sans Regular"]]],
@@ -993,6 +1041,10 @@ function initMap(src) {
   map.on("mouseleave", "parcels", () => { map.getCanvas().style.cursor = ""; setHover(null); hideTip(); });
   map.on("click", e => {
     hideTip(); popup.remove();
+    if (state.mode === "canopy") {
+      const b = 6, tr = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ["trees"] })[0];
+      if (tr) { const P = tr.properties, ll = tr.geometry.coordinates; setTimeout(() => popup.setLngLat(ll).setHTML(treeHtml(P)).addTo(map), 0); return; }
+    }
     const hit = map.queryRenderedFeatures(e.point, { layers: ["parcels"] })[0];
     if (!hit) return;
     openParcelAt([e.lngLat.lng, e.lngLat.lat]);
@@ -1000,7 +1052,7 @@ function initMap(src) {
 }
 
 /* ---------- selection + shareable URL ---------- */
-const DKEYS = { owner: "o", built: "b", value: "v", rent: "r", fire: "f", permit: "p", bought: "y", code: "c", public: "g" };
+const DKEYS = { owner: "o", built: "b", value: "v", rent: "r", fire: "f", permit: "p", bought: "y", code: "c", public: "g", zoning: "z", zdist: "d", canopy: "k" };
 function setHash() {
   const q = new URLSearchParams();
   if (state.view !== "portfolios") q.set("v", state.view);

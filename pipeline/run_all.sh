@@ -9,6 +9,9 @@ python3 fetch_layers.py
 python3 m4b_property.py
 python3 fetch_sos_history.py  # SOS filing history for matched entities (rate-limited)
 python3 m4c_records.py
+python3 fetch_zoning_trees.py
+python3 fetch_canopy.py
+python3 m4d_zoning_trees.py
 python3 m4_build.py
 PRIVATE=1 python3 m4_build.py  # private, never published
 python3 m5_web.py
