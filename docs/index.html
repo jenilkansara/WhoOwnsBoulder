@@ -193,7 +193,7 @@ svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
 .badge { background: var(--c-hl); color: #fff; border-radius: 99px; font-size: 11px; padding: 0 6px; font-weight: 600; }
 /* property card */
 .ownerline { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; } .ownerline span { display: block; font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; } .ownerline b { font-size: 15px; }
-.treepop { color: #1a1a1a; font-size: 12px; } .treepop .tgrid { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0; font-size: 12px; } .treepop .tgrid span { color: #666; }
+.treepop { color: var(--ink); font-size: 12px; } .treepop b { color: var(--ink); } .treepop .tgrid { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0; font-size: 12px; } .treepop .tgrid span { color: var(--ink-3); }
 .ent { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; margin: 6px 0; }
 .ent .entn { font-weight: 600; } .ent .entm { color: var(--ink-2); font-size: 12px; margin: 2px 0 8px; }
 .ptabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 12px 0 10px; }
@@ -974,7 +974,7 @@ function treeHtml(t) {
   return `<div class="treepop"><b style="font-size:14px">${esc(t.n || t.g || "Tree")}</b>${t.l ? `<br><i>${esc(t.l)}${t.cv ? " '" + esc(t.cv) + "'" : ""}</i>` : ""}
     <div class="tgrid">${row("Trunk diameter", t.d ? t.d + " in" : "")}${row("Leaf", t.lc)}${row("Location", t.lt === "Park" ? "Park" + (t.pk ? ": " + t.pk : "") : t.lt ? "Street tree" : "")}${row("Site", t.st && t.st !== "Not Applicable" ? t.st : "")}
     ${row("Owned by", t.o)}${row("Cared for by", t.mb)}${row("Note", t.nt)}${row("Program", t.pj)}${row("Tree ID", t.id)}</div>
-    <span style="opacity:.7;font-size:11px">City of Boulder public tree inventory. Condition is not published.</span></div>`;
+    <span style="color:var(--ink-3);font-size:11px">City of Boulder public tree inventory. Condition is not published.</span></div>`;
 }
 function initMap(src) {
   glyphProtocol();
