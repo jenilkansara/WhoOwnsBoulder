@@ -17,6 +17,6 @@ with open(out, "w", encoding="utf-8") as o:
     for k, n in (("dtiles", "details"), ("ttiles", "trees")):
         f = os.path.join(data_dir, n + ".pmtiles")
         if os.path.exists(f): o.write(',%s:"%s"' % (k, base64.b64encode(open(f, "rb").read()).decode()))
-    o.write(',p:' + r("portfolios.json") + ',s:' + r("summary.json") + ',addr:' + r("addresses.json") + ',ent:' + (r("entities.json") if os.path.exists(os.path.join(data_dir, "entities.json")) else 'null') + ',fruit:' + (r("fruit.json") if os.path.exists(os.path.join(data_dir, "fruit.json")) else 'null') + '};</script>\n')
+    o.write(',p:' + r("portfolios.json") + ',s:' + r("summary.json") + ',addr:' + r("addresses.json") + ',ent:' + (r("entities.json") if os.path.exists(os.path.join(data_dir, "entities.json")) else 'null') + ',fruit:' + (r("fruit.json") if os.path.exists(os.path.join(data_dir, "fruit.json")) else 'null') + ',wild:' + (r("wildlife.json") if os.path.exists(os.path.join(data_dir, "wildlife.json")) else 'null') + '};</script>\n')
     o.write('<script>window.__GLYPHS' + rest + '\n</body></html>')
 print(out, os.path.getsize(out), "parts", len(parts))
