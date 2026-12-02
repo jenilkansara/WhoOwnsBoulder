@@ -186,6 +186,24 @@ svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
 .lg small { color: var(--ink-3); font-family: var(--f-mono); font-size: 11px; }
 .fruitctl { margin-top: 8px; font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
 .fruitctl select { font: inherit; color: var(--ink); background: var(--panel, transparent); border: 1px solid var(--parcel-line); border-radius: 6px; padding: 3px 6px; }
+.wildctl { margin-top: 8px; font-size: 12px; color: var(--ink-2); }
+.wildctl .fchips { margin-bottom: 6px; }
+.wildctl .fchips button[aria-pressed="false"] { opacity: 1; text-decoration: none; }
+.wildctl .fchips button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.wmon { display: flex; align-items: center; gap: 8px; }
+.wmon input { flex: 1; min-width: 0; }
+.wmon b { font-family: var(--f-mono); font-weight: 500; min-width: 4.5em; text-align: right; color: var(--ink); }
+.wbars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; align-items: end; height: 64px; margin: 8px 0 2px; }
+.wbars i { display: block; background: var(--q4); border-radius: 2px 2px 0 0; min-height: 1px; }
+.wbars i.now { background: var(--c-hl); }
+.wbarl { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; font-size: 10px; color: var(--ink-3); text-align: center; }
+.wsp { list-style: none; margin: 6px 0 10px; padding: 0; }
+.wsp li { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.wsp .ph { width: 52px; height: 52px; border-radius: 6px; background: var(--chip); overflow: hidden; }
+.wsp .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wsp b { font-weight: 600; }
+.wsp small { display: block; color: var(--ink-3); font-size: 11px; line-height: 1.3; }
+.wsp .n { font-family: var(--f-mono); font-size: 12px; color: var(--ink-2); text-align: right; }
 .lgnote { font-size: 11px; color: var(--ink-3); margin-top: 4px; line-height: 1.35; }
 .fgrp { margin-bottom: 8px; }
 .fgrp > span { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
@@ -300,6 +318,10 @@ svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
         <div class="lg" id="lg"></div>
         <div class="lgnote" id="lgnote"></div>
         <div class="fruitctl" id="fruitctl" hidden><label for="ripe">Ripe in</label> <select id="ripe"></select></div>
+        <div class="wildctl" id="wildctl" hidden>
+          <div class="fchips" id="wchips" aria-label="Show only these animals"></div>
+          <div class="wmon"><label for="wmonth">Month</label><input type="range" id="wmonth" min="0" max="12" step="1" value="0"><b id="wmonthlbl">All year</b></div>
+        </div>
       </div>
       <details class="sec" id="fsec">
         <summary class="cap" style="cursor:pointer"><span>Filters ▾</span><button class="linkbtn" id="freset" hidden>Reset all</button></summary>
@@ -365,7 +387,7 @@ const GROUPS = [
 ];
 const state = { hideAff: false, ripe: new Date().getMonth() + 1, view: "portfolios", sel: null, hover: null, year: 2027, onlyPort: false, resOnly: true,
   sort: "units", hiddenOnly: false, q: "", shown: 40, mode: "owner", h: {}, pmReq: new Set(), streets: true, outline: true, sat: false,
-  at: null, card: null, ptab: "overview", mapView: null, pendingOpen: null };
+  at: null, card: null, ptab: "overview", wsp: new Set(), wmon: 0, mapView: null, pendingOpen: null };
 let ENT = null; let P = [], S = null, byId = new Map(), map = null, mapReady = false, ADDR = null, popup = null, pin = null;
 /* ---------- address search (individual owners are never named) ---------- */
 const ABBR = { STREET: "ST", AVENUE: "AVE", ROAD: "RD", DRIVE: "DR", LANE: "LN", COURT: "CT", CIRCLE: "CIR", PLACE: "PL", BOULEVARD: "BLVD", PARKWAY: "PKWY", HIGHWAY: "HWY", TRAIL: "TRL", TERRACE: "TER", WAY: "WAY", NORTH: "N", SOUTH: "S", EAST: "E", WEST: "W", APT: "#", UNIT: "#", STE: "#", SUITE: "#" };
@@ -642,6 +664,7 @@ function renderMethod() {
    <tr><td>City of Boulder zoning districts; intensity standards from Boulder Revised Code 9-8-1 as amended by Ordinance 8666 (2025)</td><td class="n">383 districts</td></tr>
    <tr><td>City of Boulder public tree inventory (street and park trees)</td><td class="n">49,589 trees</td></tr>
    <tr><td>Fruit to forage: edible species from the city tree inventory (Callery pear and ornamental cherries left out) plus Falling Fruit community finds on public land or hanging over it (bulk download, CC BY-NC-SA; private yards and its 2013 copy of the city inventory dropped)</td><td class="n">${FRUIT ? fmt(FRUIT.features.length) : "7,675"} trees</td></tr>
+   <tr><td>Wildlife: iNaturalist research-grade animal observations in Boulder city limits (CC0, CC BY, CC BY-NC; obscured records left out) and eBird checklist records via GBIF's monthly snapshot (CC BY), grouped into H3 resolution-9 blocks with 3 or more records. Colour is species expected per 100 records (rarefaction and Chao1 extrapolation, as in iNEXT). Only the month is kept</td><td class="n">${WILD ? fmt(WILD.meta.n_inat + WILD.meta.n_ebird) + " records" : "H3 blocks"}</td></tr>
    <tr><td>City of Boulder 2021 land cover (NAIP imagery, PlanIT Geo), tree canopy per lot</td><td class="n">~2 m pixels</td></tr>
    <tr><td>BRETSA street centerlines (Boulder County) for street names; 2026 county aerial photo</td><td class="n">37,883 streets</td></tr>
   </tbody></table>
@@ -722,7 +745,7 @@ function renderProperty() {
   const port = p.c >= 0 ? byId.get(p.c) : null;
   const title = ai >= 0 && ADDR ? prettyAddr(ADDR.a[ai]) : "Parcel without a street address";
   const multi = (d.n || 1) > 1;
-  const tabs = [["overview", "Overview"], ["value", "Value & tax"], ["sales", "Sales"], ["zoning", "Zoning"], ["permits", "Permits"], ["rental", "Rental"], ["code", "Code cases"], ["trees", "Trees"], ["risk", "Wildfire"]];
+  const tabs = [["overview", "Overview"], ["value", "Value & tax"], ["sales", "Sales"], ["zoning", "Zoning"], ["permits", "Permits"], ["rental", "Rental"], ["code", "Code cases"], ["trees", "Trees"], ["wild", "Wildlife"], ["risk", "Wildfire"]];
   if (d.en) tabs.splice(1, 0, ["entity", "Owner filing"]);
   const T = state.ptab;
   let body = "";
@@ -745,6 +768,8 @@ function renderProperty() {
       <p class="note"><b>Rule used:</b> ${esc(d.zr)}.</p>` : `<p class="note">${esc(d.zr || "No by-right housing estimate for this district")}. Industrial, public, agricultural, flex and enclave districts are not estimated.</p>`}
       <p class="note">This is an estimate of what the zoning's density limits allow, not an approval. Height, setbacks, building coverage, parking, historic district rules, site review and the 2025 duplex-near-transit rule can raise or lower the real number. Source: City of Boulder zoning districts; Boulder Revised Code 9-8-1 intensity standards as amended by Ordinance 8666 (2025).</p>`;
     }
+  } else if (T === "wild") {
+    body = wildTab();
   } else if (T === "trees") {
     body = `<div class="facts">${stat("Tree canopy on the lot", p.cp ? (d.cv || 0) + "%" : "Not measured")}${stat("Public trees at this lot", fmt(d.nt || 0))}</div>
       ${p.cp ? `<div class="hzbar">${[1, 2, 3, 4, 5].map(i => `<i class="${i === p.cp ? "on" : ""}" style="background:${CPCOL()[i]}" title="${CPL[i]}"></i>`).join("")}</div>` : ""}
@@ -812,7 +837,10 @@ const RCOL = () => [css("--c-person"), css("--c-trust"), css("--c-other"), css("
 const FRUITG = ["Apple", "Crabapple", "Pear", "Plum", "Cherry", "Chokecherry", "Peach & apricot", "Berries", "Nuts", "Wild & minor"];
 const FRUITCOL = ["#d62f2f", "#e86a9a", "#9fb52a", "#7b3fa8", "#b0123c", "#5b4bd1", "#f08a24", "#2f6fd6", "#8a5a2b", "#7d8f78"];
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-let FRUIT = null, fruitP = null;
+let FRUIT = null, fruitP = null, WILD = null, wildP = null;
+const WFOC = { bear: "#7a4a1f", lion: "#c27c0e", owl: "#6a4ce2", fox: "#e2572b", coyote: "#a08a5a", bobcat: "#2f8f6a" };
+const WCL = ["Too few records to compare", "Fewest species", "Fewer", "Middle", "More", "Most species"];
+const WFCL = ["", "1 record", "2–4 records", "5–9 records", "10 or more"];
 const FCOL = () => [css("--c-person"), css("--h1"), css("--h2"), css("--h3"), css("--h4")];
 const PCOL = () => ({ 0: css("--c-person"), 1: css("--c-trust"), 2: css("--c-company"), 4: css("--c-yellow"), 8: css("--c-violet") });
 const DIMS = {
@@ -855,6 +883,13 @@ const DIMS = {
     classes: () => (FRUIT ? FRUIT.meta.groups : FRUITG).map((l, i) => ({ id: i, label: l, color: FRUITCOL[i] })),
     count: () => FRUIT ? FRUIT.meta.count : [],
     note: () => FRUIT ? `${fmt(FRUIT.meta.n_city)} edible trees from the city's public tree inventory, plus ${fmt(FRUIT.meta.n_ff)} community finds from Falling Fruit (black ring). Street and park trees are public; take a little, leave plenty, and skip anything that looks sprayed. Private yards are left off.` : "Loading fruit trees…" },
+  wild: { label: "Wildlife", expr: ["literal", -1],
+    classes: () => { const r = RAMP(); return state.wsp.size ? WFCL.slice(1).map((l, i) => ({ id: i + 1, label: l, color: [r[1], r[3], r[5], r[6]][i] }))
+      : WCL.map((l, i) => ({ id: i, label: WILD && i ? `${l} (${wildBreakLabel(i)})` : l, color: i ? [r[0], r[2], r[3], r[5], r[6]][i - 1] : css("--c-person") })); },
+    count: () => { const a = [0, 0, 0, 0, 0, 0]; if (WILD) WILD.fc.features.forEach(f => { if (f.properties.k >= 0) a[f.properties.k]++; }); return a.map(x => x || null); },
+    note: () => !WILD ? "Loading wildlife records…" : state.wsp.size
+      ? `Blocks where ${[...state.wsp].map(k => WILD.meta.focus.find(f => f[0] === k)[1].toLowerCase()).join(" or ")} ${state.wsp.size > 1 ? "were" : "was"} recorded${state.wmon ? " in " + MON[state.wmon - 1] : ""}. Bears and mountain lions are shown only by block, never as a point.`
+      : `Species expected per ${WILD.meta.m} records (rarefied), so busy trails and birding hotspots don't look richer just because more people look there. ${fmt(WILD.meta.n_inat + WILD.meta.n_ebird)} iNaturalist and eBird records in ${fmt(WILD.meta.n_hex)} blocks of about 0.1 km² with at least 3 records. Click a home for what lives nearby.` },
   bought: { label: "Year bought", expr: ["step", ["get", "y"], 0, 1, 1, 1990, 2, 2000, 3, 2010, 4, 2015, 5, 2020, 6, 2023, 7],
     classes: () => { const r = RAMP(); return ["Unknown", "Before 1990", "1990s", "2000s", "2010–2014", "2015–2019", "2020–2022", "2023 and later"].map((l, i) => ({ id: i, label: l, color: i ? r[i - 1] : css("--c-person") })); },
     cnt: "y", note: "Date of the current owner's deed." }
@@ -906,24 +941,25 @@ $("#onlyport").addEventListener("change", e => { state.onlyPort = e.target.check
 $("#resonly").addEventListener("change", e => { state.resOnly = e.target.checked; applyMap(); setHash(); });
 buildRipe();
 $("#ripe").addEventListener("change", e => { state.ripe = +e.target.value; applyMap(); setHash(); });
+$("#wmonth").addEventListener("input", e => { state.wmon = +e.target.value; wildCtl(); applyMap(); setHash(); });
 $("#ov-streets").addEventListener("change", e => { state.streets = e.target.checked; applyMap(); setHash(); });
 $("#ov-outline").addEventListener("change", e => { state.outline = e.target.checked; applyMap(); });
 $("#ov-sat").addEventListener("change", e => { state.sat = e.target.checked; applyMap(); setHash(); });
 
 /* ---------- map ---------- */
 function colorExpr() {
-  if (state.mode === "fruit") return css("--c-misc");
+  if (["fruit", "wild"].includes(state.mode)) return css("--c-misc");
   const D = DIMS[state.mode], m = ["match", D.expr];
   D.classes().forEach(c => m.push(c.id, c.color)); m.push(css("--c-person"));
-  return state.resOnly && !["public", "zdist", "canopy", "fruit"].includes(state.mode) ? ["case", ["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], css("--c-misc"), m] : m;
+  return state.resOnly && !["public", "zdist", "canopy", "fruit", "wild"].includes(state.mode) ? ["case", ["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], css("--c-misc"), m] : m;
 }
 function applyMap() {
   if (!mapReady) return;
-  const base = state.mode === "owner" ? ["match", ["get", "t"], [0, 7], 0.55, 0.85] : state.mode === "fruit" ? 0.3 : ["match", DIMS[state.mode].expr, 0, 0.35, 0.88];
+  const base = state.mode === "owner" ? ["match", ["get", "t"], [0, 7], 0.55, 0.85] : ["fruit", "wild"].includes(state.mode) ? 0.3 : ["match", DIMS[state.mode].expr, 0, 0.35, 0.88];
   const conds = ["case"];
-  for (const [k, H] of Object.entries(state.h)) if (H.size && k !== "fruit") conds.push(["in", DIMS[k].expr, ["literal", [...H]]], 0.04);
+  for (const [k, H] of Object.entries(state.h)) if (H.size && k !== "fruit" && k !== "wild") conds.push(["in", DIMS[k].expr, ["literal", [...H]]], 0.04);
   if (state.pmReq.size) conds.push(["!", ["all", ...[...state.pmReq].map(bit)]], 0.04);
-  if (state.resOnly && !["public", "zdist", "canopy", "fruit"].includes(state.mode)) conds.push(["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], 0.2);
+  if (state.resOnly && !["public", "zdist", "canopy", "fruit", "wild"].includes(state.mode)) conds.push(["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], 0.2);
   if (state.onlyPort) conds.push(["<", ["get", "c"], 0], 0.07);
   if (state.year < 2027) conds.push([">", ["get", "y"], state.year], 0.06);
   if (state.sel != null) conds.push(["!=", ["get", "c"], state.sel], ["*", 0.35, base]);
@@ -945,6 +981,9 @@ function applyMap() {
   const fm = state.mode === "fruit"; $("#fruitctl").hidden = !fm; if (fm) { loadFruit(); $("#ripe").value = state.ripe || 0; }
   if (fm) $("#ripe").title = "Showing trees usually ripe in the chosen month. Pick Any month to see every tree.";
   map.setLayoutProperty("fruit", "visibility", fm ? "visible" : "none");
+  const wm = state.mode === "wild"; $("#wildctl").hidden = !wm; if (wm) loadWild().then(() => { if (state.mode === "wild") applyWild(); });
+  for (const id of ["wild-fill", "wild-line"]) map.setLayoutProperty(id, "visibility", wm ? "visible" : "none");
+  if (wm && WILD) applyWild();
   map.setFilter("fruit", fruitFilter());
   map.setPaintProperty("fruit", "circle-stroke-color", ["case", ["==", ["get", "s"], 1], css("--ink"), css("--map-ground")]);
   map.setPaintProperty("streets", "line-color", css("--street"));
@@ -1025,6 +1064,97 @@ function loadFruit() {
     FRUIT = fc; if (mapReady) map.getSource("fruit").setData(fc); buildLegend(); return fc;
   }).catch(() => { fruitP = null; });
   return fruitP;
+}
+/* ---------- wildlife: H3 blocks from iNaturalist + eBird (m4f_wildlife.py) ---------- */
+function loadWild() {
+  if (wildP) return wildP;
+  wildP = (window.__EMBED && window.__EMBED.wild ? Promise.resolve(window.__EMBED.wild) : fetch("wildlife.json").then(r => r.json())).then(w => {
+    w.byH = new Map(w.hexes.map((x, i) => [x.h, i]));
+    w.hexes.forEach(x => { let a = 180, b = 90, c = -180, d = -90; x.g.forEach(([lo, la]) => { a = Math.min(a, lo); b = Math.min(b, la); c = Math.max(c, lo); d = Math.max(d, la); }); x.bb = [a, b, c, d]; });
+    w.fc = { type: "FeatureCollection", features: w.hexes.map((x, i) => ({ type: "Feature", id: i, geometry: { type: "Polygon", coordinates: [x.g] }, properties: { i, c: -1, v: 0 } })) };
+    WILD = w; wildCtl(); if (mapReady) applyMap(); buildLegend();
+    if (state.view === "property" && state.ptab === "wild") renderProperty();
+    return w;
+  }).catch(e => { console.error(e); wildP = null; });
+  return wildP;
+}
+function wildBreakLabel(i) { const b = WILD.meta.breaks; return i === 1 ? `under ${Math.round(b[0])}` : i === 5 ? `${Math.round(b[3])}+` : `${Math.round(b[i - 2])}–${Math.round(b[i - 1])}`; }
+function wildClass(x) {
+  if (state.wsp.size) {
+    let v = 0; for (const k of state.wsp) { const m = x.f[k]; if (m) v += state.wmon ? m[state.wmon - 1] : m.reduce((a, b) => a + b, 0); }
+    return [v, v === 0 ? -1 : v === 1 ? 1 : v < 5 ? 2 : v < 10 ? 3 : 4];
+  }
+  const r = state.wmon ? x.rm[state.wmon - 1] : x.r, b = WILD.meta.breaks;
+  if (state.wmon && !x.mo[state.wmon - 1]) return [0, -1];
+  return [r, r == null ? 0 : r < b[0] ? 1 : r < b[1] ? 2 : r < b[2] ? 3 : r < b[3] ? 4 : 5];
+}
+function applyWild() {
+  const H = hidden("wild");
+  WILD.fc.features.forEach(f => { const [v, c] = wildClass(WILD.hexes[f.properties.i]); f.properties.v = v; f.properties.k = c; f.properties.c = H.has(c) ? -1 : c; });
+  map.getSource("wild").setData(WILD.fc);
+  const cl = DIMS.wild.classes(), m = ["match", ["get", "c"]]; cl.forEach(c => m.push(c.id, c.color)); m.push("rgba(0,0,0,0)");
+  map.setPaintProperty("wild-fill", "fill-color", m);
+  const wop = hi => ["case", ["<", ["get", "c"], 0], 0, ["==", ["get", "c"], 0], 0.3, state.sat ? hi * 0.75 : hi];
+  map.setPaintProperty("wild-fill", "fill-opacity", ["interpolate", ["linear"], ["zoom"], 12, wop(0.75), 16, wop(0.45)]);
+  map.setPaintProperty("wild-line", "line-color", css("--map-ground"));
+  map.setPaintProperty("wild-line", "line-opacity", ["case", ["<", ["get", "c"], 0], 0, 0.9]);
+  buildLegend();
+}
+function wildCtl() {
+  $("#wmonth").value = state.wmon || 0;
+  $("#wmonthlbl").textContent = state.wmon ? MON[state.wmon - 1] : "All year";
+  if (!WILD) return;
+  $("#wchips").innerHTML = WILD.meta.focus.map(([k, l]) => `<button data-k="${k}" aria-pressed="${state.wsp.has(k)}"><i style="background:${WFOC[k]}"></i>${l}</button>`).join("");
+  $("#wchips").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { const k = b.dataset.k; state.wsp.has(k) ? state.wsp.delete(k) : state.wsp.add(k); hidden("wild").clear(); wildCtl(); applyMap(); setHash(); }));
+}
+function wildHexAt(ll) {
+  if (!WILD || !ll) return null;
+  const [x, y] = ll;
+  for (const h of WILD.hexes) if (x >= h.bb[0] && x <= h.bb[2] && y >= h.bb[1] && y <= h.bb[3] && pip(ll, { type: "Polygon", coordinates: [h.g] })) return h;
+  return null;
+}
+function wildArea(h) { return [h, ...h.nb.map(k => WILD.hexes[WILD.byH.get(k)])]; }
+function wildPhoto(sp) {
+  const [c, sci, , , ph, cr, tid] = sp;
+  return ph ? `<a class="ph" href="https://www.inaturalist.org/taxa/${tid}" target="_blank" rel="noopener" title="${esc(cr)}"><img loading="lazy" src="${esc(ph)}" alt="${esc(c)}" onerror="this.remove()"></a>` : `<span class="ph"></span>`;
+}
+function wildTab() {
+  if (!WILD) { loadWild(); return `<p class="note">Loading wildlife records…</p>`; }
+  const ll = state.at, h = wildHexAt(ll);
+  if (!h) {
+    let near = null, bd = 1e9;
+    if (ll) WILD.hexes.forEach(x => { const cx = (x.bb[0] + x.bb[2]) / 2, cy = (x.bb[1] + x.bb[3]) / 2, d = (cx - ll[0]) ** 2 + ((cy - ll[1]) * 1.3) ** 2; if (d < bd) { bd = d; near = x; } });
+    const km = near ? Math.sqrt(bd) * 85 : 99;
+    if (!near || km > 0.6) return `<p class="note">No wildlife records here. This layer covers the City of Boulder only, from iNaturalist and eBird, and leaves out blocks with fewer than 3 records.</p>`;
+    return wildBody(near, true);
+  }
+  return wildBody(h, false);
+}
+function wildBody(h, isNear) {
+  const A = wildArea(h), sp = new Map(), mo = Array(12).fill(0), F = {};
+  let n = 0, src = [0, 0];
+  A.forEach(x => { n += x.n; src[0] += x.src[0]; src[1] += x.src[1]; x.mo.forEach((v, i) => mo[i] += v); x.top.forEach(([s, c]) => sp.set(s, (sp.get(s) || 0) + c));
+    for (const [k, m] of Object.entries(x.f)) { F[k] = F[k] || Array(12).fill(0); m.forEach((v, i) => F[k][i] += v); } });
+  const S = WILD.species, top = [...sp].sort((a, b) => b[1] - a[1]);
+  const birds = top.filter(([s]) => S[s][2] === "Bird").slice(0, 8), other = top.filter(([s]) => S[s][2] !== "Bird").slice(0, 6);
+  const mx = Math.max(...mo, 1), now = new Date().getMonth();
+  const rs = WILD.hexes.map(x => x.r).filter(r => r != null).sort((a, b) => a - b);
+  const pct = h.r != null ? Math.round(100 * rs.filter(r => r < h.r).length / rs.length) : null;
+  const li = ([s, c]) => { const x = S[s]; return `<li>${wildPhoto(x)}<span><b>${esc(x[0])}</b><small><i>${esc(x[1])}</i> · ${x[2]}</small>${x[5] ? `<small>Photo: ${esc(x[5].replace(/^\(c\)\s*/i, "© "))}</small>` : ""}</span><span class="n">${fmt(c)}</span></li>`; };
+  const foc = WILD.meta.focus.filter(([k]) => F[k]).map(([k, l]) => { const ms = F[k].map((v, i) => v ? MON[i] : "").filter(Boolean); return `<div class="prow"><i class="sw" style="background:${WFOC[k]}"></i><span>${l}</span><b>${ms.length > 6 ? "most months" : ms.join(", ")}</b></div>`; }).join("");
+  return `${isNear ? `<p class="note" style="margin-top:0">No records on this block, so this shows the nearest block with records.</p>` : ""}
+    <div class="facts">${stat("Records nearby", fmt(n))}${stat("Species nearby", fmt(sp.size) + (sp.size >= 40 * A.length ? "+" : ""))}${stat(`Species per ${WILD.meta.m} records`, h.r != null ? h.r.toFixed(0) : "Too few")}${stat("Richer than", pct != null ? pct + "% of blocks" : "–")}</div>
+    <div class="cap2">Records by month</div>
+    <div class="wbars" role="img" aria-label="Records by month">${mo.map((v, i) => `<i class="${i === now ? "now" : ""}" style="height:${Math.max(2, 100 * v / mx)}%" title="${MON[i]}: ${fmt(v)} records"></i>`).join("")}</div>
+    <div class="wbarl">${MON.map(m => `<span>${m[0]}</span>`).join("")}</div>
+    ${foc ? `<div class="cap2" style="margin-top:12px">Seen nearby (month only)</div><div>${foc}</div>` : ""}
+    ${other.length ? `<div class="cap2" style="margin-top:12px">Mammals, reptiles, insects and more</div><ul class="wsp">${other.map(li).join("")}</ul>` : ""}
+    <div class="cap2" style="margin-top:12px">Most-recorded birds</div><ul class="wsp">${birds.map(li).join("")}</ul>
+    <p class="note">This block and the ${A.length - 1} next to it with records (about ${A.length * 0.1 < 1 ? (A.length * 0.1).toFixed(1) : (A.length * 0.1).toFixed(1)} km²). ${fmt(src[0])} iNaturalist research-grade observations (CC0, CC BY, CC BY-NC) and ${fmt(src[1])} eBird checklist records (via GBIF, CC BY). eBird records sit at the checklist's location, often a park or trail. Obscured records are left out, only the month is kept, and bears and mountain lions are never placed more precisely than a block. Photos are iNaturalist's default photo for each species, with credit; tap one to see the species page.</p>`;
+}
+function wildPopup(x) {
+  const S = WILD.species, t = x.top.slice(0, 5).map(([s, c]) => `${esc(S[s][0])} <span style="color:var(--ink-3)">${fmt(c)}</span>`).join("<br>");
+  return `<div class="treepop"><b style="font-size:14px">${fmt(x.n)} records, ${fmt(x.s)} species</b><div class="tgrid"><span>Per ${WILD.meta.m} records</span><b>${x.r != null ? x.r.toFixed(0) + " species" : "too few"}</b></div><div style="margin:4px 0">${t}</div><span style="color:var(--ink-3);font-size:11px">iNaturalist + eBird. Click a home for the full list.</span></div>`;
 }
 function monthsText(m) {
   const a = []; for (let i = 0; i < 12; i++) if (m & (1 << i)) a.push(i);
@@ -1179,11 +1309,14 @@ function initMap(src) {
       sources: { p: { type: "vector", url, attribution: "Parcels, owners, values, permits © Boulder County · rental licenses © City of Boulder · Colorado SOS" },
         sat: { type: "raster", tileSize: 256, maxzoom: 20, tiles: ["https://maps.bouldercounty.org/arcgis/rest/services/RASTER/PICTOMETRY2026_6INCH_WebMerc/MapServer/tile/{z}/{y}/{x}"], attribution: "Aerial 2026 © Boulder County" },
         pick: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+        wild: { type: "geojson", data: WILD ? WILD.fc : { type: "FeatureCollection", features: [] }, attribution: "Wildlife: <a href='https://www.inaturalist.org'>iNaturalist</a> (CC0/BY/BY-NC) · <a href='https://ebird.org'>eBird</a> via GBIF (CC BY)" },
         fruit: { type: "geojson", data: FRUIT || { type: "FeatureCollection", features: [] }, attribution: "Trees © City of Boulder (CC0) · <a href='https://fallingfruit.org'>Falling Fruit</a> (CC BY-NC-SA)" } },
       layers: [
         { id: "bg", type: "background", paint: { "background-color": css("--map-ground") } },
         { id: "sat", type: "raster", source: "sat", layout: { visibility: "none" } },
         { id: "parcels", type: "fill", source: "p", "source-layer": "p", paint: { "fill-color": colorExpr(), "fill-opacity": 0.8 } },
+        { id: "wild-fill", type: "fill", source: "wild", layout: { visibility: "none" }, paint: { "fill-color": "#888", "fill-opacity": 0 } },
+        { id: "wild-line", type: "line", source: "wild", layout: { visibility: "none" }, paint: { "line-color": "#fff", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.3, 16, 1.2], "line-opacity": 0 } },
         { id: "streets", type: "line", source: "p", "source-layer": "s", layout: { "line-cap": "round", "line-join": "round" },
           paint: { "line-color": css("--street"), "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 10, ["match", ["get", "k"], 1, 1.4, 2, 0.8, 0.3], 16, ["match", ["get", "k"], 1, 10, 2, 7, 3, 5, 3], 19, ["match", ["get", "k"], 1, 40, 2, 28, 3, 20, 10]] } },
         { id: "outline", type: "line", source: "p", "source-layer": "p", minzoom: 13.5, paint: { "line-color": css("--parcel-line"), "line-width": 0.5 } },
@@ -1239,6 +1372,13 @@ function initMap(src) {
       const b = 7, fr = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ["fruit"] })[0];
       if (fr) { const P = fr.properties, ll = fr.geometry.coordinates; setTimeout(() => popup.setLngLat(ll).setHTML(fruitHtml(P)).addTo(map), 0); return; }
     }
+    if (state.mode === "wild" && WILD) {
+      const hp = map.queryRenderedFeatures(e.point, { layers: ["parcels"] })[0];
+      if (hp) { openParcelAt([e.lngLat.lng, e.lngLat.lat], { ptab: "wild" }); return; }
+      const wf = map.queryRenderedFeatures(e.point, { layers: ["wild-fill"] }).find(f => f.properties.c >= 0);
+      if (wf) { const x = WILD.hexes[wf.properties.i]; setTimeout(() => popup.setLngLat(e.lngLat).setHTML(wildPopup(x)).addTo(map), 0); }
+      return;
+    }
     if (state.mode === "canopy") {
       const b = 6, tr = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ["trees"] })[0];
       if (tr) { const P = tr.properties, ll = tr.geometry.coordinates; setTimeout(() => popup.setLngLat(ll).setHTML(treeHtml(P)).addTo(map), 0); return; }
@@ -1250,7 +1390,7 @@ function initMap(src) {
 }
 
 /* ---------- selection + shareable URL ---------- */
-const DKEYS = { owner: "o", built: "b", value: "v", rent: "r", fire: "f", permit: "p", bought: "y", code: "c", public: "g", zoning: "z", zdist: "d", canopy: "k", fruit: "q" };
+const DKEYS = { owner: "o", built: "b", value: "v", rent: "r", fire: "f", permit: "p", bought: "y", code: "c", public: "g", zoning: "z", zdist: "d", canopy: "k", fruit: "q", wild: "w" };
 function setHash() {
   const q = new URLSearchParams();
   if (state.view !== "portfolios") q.set("v", state.view);
@@ -1261,6 +1401,7 @@ function setHash() {
   if (state.pmReq.size) q.set("pq", [...state.pmReq].join("."));
   if (!state.resOnly) q.set("res", "0"); if (state.onlyPort) q.set("port", "1"); if (state.year < 2027) q.set("yr", state.year);
   if (state.ripe !== new Date().getMonth() + 1) q.set("ripe", state.ripe || 0);
+  if (state.wsp.size) q.set("wsp", [...state.wsp].join(".")); if (state.wmon) q.set("wm", state.wmon);
   if (!state.streets) q.set("st", "0"); if (state.sat) q.set("sat", "1");
   if (mapReady) { const c = map.getCenter(); q.set("map", [map.getZoom().toFixed(2), c.lat.toFixed(5), c.lng.toFixed(5)].join("/")); }
   const h = q.toString().replace(/%2C/g, ",").replace(/%2F/g, "/");
@@ -1289,6 +1430,7 @@ function fromHash(initial) {
   for (const [k, s] of Object.entries(DKEYS)) if (q.get("h" + s)) state.h[k] = new Set(q.get("h" + s).split(".").map(Number));
   state.pmReq = new Set(q.get("pq") ? q.get("pq").split(".").map(Number) : []);
   state.resOnly = q.get("res") !== "0"; state.onlyPort = q.get("port") === "1"; state.streets = q.get("st") !== "0"; state.ripe = q.has("ripe") ? +q.get("ripe") || 0 : new Date().getMonth() + 1; state.sat = q.get("sat") === "1";
+  state.wsp = new Set(q.get("wsp") ? q.get("wsp").split(".") : []); state.wmon = Math.min(12, +q.get("wm") || 0); wildCtl();
   if (q.get("yr")) state.year = +q.get("yr");
   if (q.get("t")) state.ptab = q.get("t");
   if (initial && q.get("map")) { const m = q.get("map").split("/").map(Number); if (m.length === 3 && m.every(isFinite)) state.mapView = m; }

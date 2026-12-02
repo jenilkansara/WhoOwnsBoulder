@@ -1,0 +1,142 @@
+{
+ "inat_total": {
+  "api_now": 19864,
+  "fetched": 19864
+ },
+ "inat_boxes": [
+  {
+   "hex": "892681a062fffff",
+   "ours": 2076,
+   "inat_api": 2076
+  },
+  {
+   "hex": "892681a36b3ffff",
+   "ours": 1201,
+   "inat_api": 1201
+  },
+  {
+   "hex": "892681a3073ffff",
+   "ours": 573,
+   "inat_api": 573
+  },
+  {
+   "hex": "892681a1193ffff",
+   "ours": 112,
+   "inat_api": 112
+  },
+  {
+   "hex": "892681a31b3ffff",
+   "ours": 35,
+   "inat_api": 35
+  },
+  {
+   "hex": "892681a3163ffff",
+   "ours": 33,
+   "inat_api": 33
+  }
+ ],
+ "inat_top_species": [
+  {
+   "species": "Sciurus niger",
+   "inat_api": 506,
+   "ours": 506
+  },
+  {
+   "species": "Pica hudsonia",
+   "inat_api": 455,
+   "ours": 455
+  },
+  {
+   "species": "Odocoileus hemionus",
+   "inat_api": 385,
+   "ours": 385
+  },
+  {
+   "species": "Haemorhous mexicanus",
+   "inat_api": 299,
+   "ours": 299
+  },
+  {
+   "species": "Colaptes auratus",
+   "inat_api": 283,
+   "ours": 281
+  },
+  {
+   "species": "Apis mellifera",
+   "inat_api": 279,
+   "ours": 279
+  },
+  {
+   "species": "Armadillidium vulgare",
+   "inat_api": 260,
+   "ours": 260
+  },
+  {
+   "species": "Branta canadensis",
+   "inat_api": 256,
+   "ours": 256
+  },
+  {
+   "species": "Turdus migratorius",
+   "inat_api": 256,
+   "ours": 256
+  },
+  {
+   "species": "Buteo jamaicensis",
+   "inat_api": 236,
+   "ours": 236
+  },
+  {
+   "species": "Anas platyrhynchos",
+   "inat_api": 226,
+   "ours": 227
+  },
+  {
+   "species": "Harmonia axyridis",
+   "inat_api": 198,
+   "ours": 198
+  },
+  {
+   "species": "Junco hyemalis",
+   "inat_api": 191,
+   "ours": 190
+  },
+  {
+   "species": "Pipilo maculatus",
+   "inat_api": 190,
+   "ours": 190
+  },
+  {
+   "species": "Coccinella septempunctata",
+   "inat_api": 178,
+   "ours": 178
+  }
+ ],
+ "gbif_ebird_bbox": [
+  {
+   "year": "all",
+   "gbif_api": 1262830,
+   "ours": 1262830
+  },
+  {
+   "year": 2015,
+   "gbif_api": 39509,
+   "ours": 39509
+  },
+  {
+   "year": 2020,
+   "gbif_api": 112979,
+   "ours": 112979
+  },
+  {
+   "year": 2024,
+   "gbif_api": 111308,
+   "ours": 111308
+  },
+  {
+   "year": 2025,
+   "gbif_api": 146411,
+   "ours": 146411
+  }
+ ]
+}

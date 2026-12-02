@@ -19,6 +19,7 @@ Colorado's business registry lists no owners, and since 2025 FinCEN no longer co
 | Boulder County GIS parcels (ArcGIS MapServer) | parcel polygons |
 | Colorado Secretary of State business entities (data.colorado.gov `4ykn-tg5h`, public domain) | principal and mailing addresses, registered agents |
 | City of Boulder rental housing licenses | independent validation |
+| iNaturalist (research grade, CC0/BY/BY-NC) and eBird via GBIF (CC BY) | wildlife layer (`m4f_wildlife.py` -> `wildlife.json`) |
 | City of Boulder tree inventory (edible species, CC0) and Falling Fruit bulk locations (CC BY-NC-SA; public and overhanging finds only) | fruit-to-forage layer (`m4e_fruit.py` -> `fruit.json`) |
 | HUD Low-Income Housing Tax Credit database (60 Boulder County projects, `out/lihtc_boulder.json`) | affordable-housing flag |
 
@@ -75,3 +76,12 @@ The map can color and filter every parcel by owner type, year built, value per h
 - **Zoning capacity (estimate):** City of Boulder zoning districts (city GIS) with the intensity standards of Boulder Revised Code 9-8-1 as amended by Ordinance 8666 (2025). Allowed homes = lot area ÷ lot area per home, or lot × FAR ÷ 1,000 sq ft where only FAR limits density, plus one ADU on low-density lots. Height, setbacks, coverage, parking, historic districts and site review are not modeled. Stacked condo footprints are counted once. `pipeline/m4d_zoning_trees.py`.
 - **Trees:** 49,589 public street and park trees from the city's tree inventory (`parks/TreesOpenData`), shown as points (layer `tr`, z14+) with species, trunk diameter, site and owner. Condition is not published.
 - **Canopy:** share of each lot under tree canopy from the city's 2021 NAIP land cover (PlanIT Geo), read from the cached map tiles at zoom 16 (`pipeline/fetch_canopy.py`).
+
+## Wildlife (added 2026-12-02)
+
+- **Map mode "Wildlife":** H3 resolution-9 blocks (~0.1 km², 1 to 2 city blocks) inside Boulder city limits with at least 3 records, coloured by **species expected per 100 records** (abundance rarefaction, with Chao1 extrapolation up to twice the sample as in iNEXT; blocks with fewer than 50 records are grey). This keeps busy trails and eBird hotspots from looking richer just because more people look there. Toggles for black bear, mountain lion, owls, foxes, coyote and bobcat, and a month slider.
+- **Property tab "Wildlife":** the block under the home and the blocks next to it: records by month, the animals recorded (month only), most-recorded birds, and a CC-licensed iNaturalist photo of each species with credit.
+- **Sources:** iNaturalist research-grade animal observations in place 8547 (City of Boulder), licensed CC0, CC BY or CC BY-NC, from the API; eBird Basic Dataset records as published on GBIF (dataset `4fa7b334-…`, CC BY), scanned from GBIF's December 2026 Parquet snapshot on AWS Open Data. Records since 2000. eBird points are checklist locations.
+- **Privacy:** no point is published, only blocks. Obscured or private iNaturalist records and records with public accuracy over 500 m are dropped. Only the month is kept, never the date. Bears and mountain lions are never placed more precisely than a block. Pets and livestock are left out.
+- **Validation** (`pipeline/m4f_validate.py` -> `out/wildlife_validation.json`): eBird counts in the city bbox match GBIF's live API exactly (1,262,830, and by year); iNaturalist counts match iNaturalist's own map in 6 of 6 test boxes and its top-15 species counts within 2.
+- `pipeline/fetch_wildlife.py` downloads the inputs into `raw/wildlife/`; `pipeline/m4f_wildlife.py` writes `wildlife.json`.
