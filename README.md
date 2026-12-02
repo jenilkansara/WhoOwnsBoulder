@@ -19,6 +19,7 @@ Colorado's business registry lists no owners, and since 2025 FinCEN no longer co
 | Boulder County GIS parcels (ArcGIS MapServer) | parcel polygons |
 | Colorado Secretary of State business entities (data.colorado.gov `4ykn-tg5h`, public domain) | principal and mailing addresses, registered agents |
 | City of Boulder rental housing licenses | independent validation |
+| City of Boulder tree inventory (edible species, CC0) and Falling Fruit bulk locations (CC BY-NC-SA; public and overhanging finds only) | fruit-to-forage layer (`m4e_fruit.py` -> `fruit.json`) |
 | HUD Low-Income Housing Tax Credit database (60 Boulder County projects, `out/lihtc_boulder.json`) | affordable-housing flag |
 
 ## Pipeline (`pipeline/`)

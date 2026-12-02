@@ -176,6 +176,8 @@ svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
 .lg button[aria-pressed="false"] span:nth-child(2) { text-decoration: line-through; }
 .lg .sw { width: 14px; height: 14px; margin: 0; }
 .lg small { color: var(--ink-3); font-family: var(--f-mono); font-size: 11px; }
+.fruitctl { margin-top: 8px; font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.fruitctl select { font: inherit; color: var(--ink); background: var(--panel, transparent); border: 1px solid var(--parcel-line); border-radius: 6px; padding: 3px 6px; }
 .lgnote { font-size: 11px; color: var(--ink-3); margin-top: 4px; line-height: 1.35; }
 .fgrp { margin-bottom: 8px; }
 .fgrp > span { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
@@ -271,6 +273,7 @@ svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
         <div class="cap"><span id="lgtitle">Legend</span><span style="text-transform:none;letter-spacing:0">tap to hide</span></div>
         <div class="lg" id="lg"></div>
         <div class="lgnote" id="lgnote"></div>
+        <div class="fruitctl" id="fruitctl" hidden><label for="ripe">Ripe in</label> <select id="ripe"></select></div>
       </div>
       <details class="sec" id="fsec">
         <summary class="cap" style="cursor:pointer"><span>Filters ▾</span><button class="linkbtn" id="freset" hidden>Reset all</button></summary>
@@ -610,6 +613,7 @@ function renderMethod() {
    <tr><td>City of Boulder code enforcement cases, 2018 to now (CC0); 97% matched to a parcel</td><td class="n">27,485 cases</td></tr>
    <tr><td>City of Boulder zoning districts; intensity standards from Boulder Revised Code 9-8-1 as amended by Ordinance 8666 (2025)</td><td class="n">383 districts</td></tr>
    <tr><td>City of Boulder public tree inventory (street and park trees)</td><td class="n">49,589 trees</td></tr>
+   <tr><td>Fruit to forage: edible species from the city tree inventory (Callery pear and ornamental cherries left out) plus Falling Fruit community finds on public land or hanging over it (bulk download, CC BY-NC-SA; private yards and its 2013 copy of the city inventory dropped)</td><td class="n">${FRUIT ? fmt(FRUIT.features.length) : "7,675"} trees</td></tr>
    <tr><td>City of Boulder 2021 land cover (NAIP imagery, PlanIT Geo), tree canopy per lot</td><td class="n">~2 m pixels</td></tr>
    <tr><td>BRETSA street centerlines (Boulder County) for street names; 2026 county aerial photo</td><td class="n">37,883 streets</td></tr>
   </tbody></table>
@@ -777,6 +781,10 @@ const bit = b => ["==", ["%", ["floor", ["/", ["get", "pm"], b]], 2], 1];
 const VCL = ["No value", "Under $250K", "$250K–500K", "$500K–750K", "$750K–1M", "$1M–1.5M", "$1.5M–2.5M", "$2.5M and up"];
 const RAMP = () => [1, 2, 3, 4, 5, 6, 7].map(i => css("--q" + i));
 const RCOL = () => [css("--c-person"), css("--c-trust"), css("--c-other"), css("--c-yellow"), css("--c-red")];
+const FRUITG = ["Apple", "Crabapple", "Pear", "Plum", "Cherry", "Chokecherry", "Peach & apricot", "Berries", "Nuts", "Wild & minor"];
+const FRUITCOL = ["#d62f2f", "#e86a9a", "#9fb52a", "#7b3fa8", "#b0123c", "#5b4bd1", "#f08a24", "#2f6fd6", "#8a5a2b", "#7d8f78"];
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+let FRUIT = null, fruitP = null;
 const FCOL = () => [css("--c-person"), css("--h1"), css("--h2"), css("--h3"), css("--h4")];
 const PCOL = () => ({ 0: css("--c-person"), 1: css("--c-trust"), 2: css("--c-company"), 4: css("--c-yellow"), 8: css("--c-violet") });
 const DIMS = {
@@ -815,6 +823,10 @@ const DIMS = {
   canopy: { label: "Trees & canopy", expr: ["get", "cp"],
     classes: () => CPL.map((l, i) => ({ id: i, label: l, color: CPCOL()[i] })), cnt: "cp",
     note: "Share of each lot under tree canopy, from the city's 2021 land-cover map. Zoom in to see the 49,589 public trees in the city's inventory; click one for its details. Counts include non-home parcels." },
+  fruit: { label: "Fruit to forage", expr: ["literal", -1],
+    classes: () => (FRUIT ? FRUIT.meta.groups : FRUITG).map((l, i) => ({ id: i, label: l, color: FRUITCOL[i] })),
+    count: () => FRUIT ? FRUIT.meta.count : [],
+    note: () => FRUIT ? `${fmt(FRUIT.meta.n_city)} edible trees from the city's public tree inventory, plus ${fmt(FRUIT.meta.n_ff)} community finds from Falling Fruit (black ring). Street and park trees are public; take a little, leave plenty, and skip anything that looks sprayed. Private yards are left off.` : "Loading fruit trees…" },
   bought: { label: "Year bought", expr: ["step", ["get", "y"], 0, 1, 1, 1990, 2, 2000, 3, 2010, 4, 2015, 5, 2020, 6, 2023, 7],
     classes: () => { const r = RAMP(); return ["Unknown", "Before 1990", "1990s", "2000s", "2010–2014", "2015–2019", "2020–2022", "2023 and later"].map((l, i) => ({ id: i, label: l, color: i ? r[i - 1] : css("--c-person") })); },
     cnt: "y", note: "Date of the current owner's deed." }
@@ -864,23 +876,26 @@ $("#play").addEventListener("click", () => {
 });
 $("#onlyport").addEventListener("change", e => { state.onlyPort = e.target.checked; buildFilters(); applyMap(); setHash(); });
 $("#resonly").addEventListener("change", e => { state.resOnly = e.target.checked; applyMap(); setHash(); });
+buildRipe();
+$("#ripe").addEventListener("change", e => { state.ripe = +e.target.value; applyMap(); setHash(); });
 $("#ov-streets").addEventListener("change", e => { state.streets = e.target.checked; applyMap(); setHash(); });
 $("#ov-outline").addEventListener("change", e => { state.outline = e.target.checked; applyMap(); });
 $("#ov-sat").addEventListener("change", e => { state.sat = e.target.checked; applyMap(); setHash(); });
 
 /* ---------- map ---------- */
 function colorExpr() {
+  if (state.mode === "fruit") return css("--c-misc");
   const D = DIMS[state.mode], m = ["match", D.expr];
   D.classes().forEach(c => m.push(c.id, c.color)); m.push(css("--c-person"));
-  return state.resOnly && !["public", "zdist", "canopy"].includes(state.mode) ? ["case", ["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], css("--c-misc"), m] : m;
+  return state.resOnly && !["public", "zdist", "canopy", "fruit"].includes(state.mode) ? ["case", ["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], css("--c-misc"), m] : m;
 }
 function applyMap() {
   if (!mapReady) return;
-  const base = state.mode === "owner" ? ["match", ["get", "t"], [0, 7], 0.55, 0.85] : ["match", DIMS[state.mode].expr, 0, 0.35, 0.88];
+  const base = state.mode === "owner" ? ["match", ["get", "t"], [0, 7], 0.55, 0.85] : state.mode === "fruit" ? 0.3 : ["match", DIMS[state.mode].expr, 0, 0.35, 0.88];
   const conds = ["case"];
-  for (const [k, H] of Object.entries(state.h)) if (H.size) conds.push(["in", DIMS[k].expr, ["literal", [...H]]], 0.04);
+  for (const [k, H] of Object.entries(state.h)) if (H.size && k !== "fruit") conds.push(["in", DIMS[k].expr, ["literal", [...H]]], 0.04);
   if (state.pmReq.size) conds.push(["!", ["all", ...[...state.pmReq].map(bit)]], 0.04);
-  if (state.resOnly && !["public", "zdist", "canopy"].includes(state.mode)) conds.push(["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], 0.2);
+  if (state.resOnly && !["public", "zdist", "canopy", "fruit"].includes(state.mode)) conds.push(["all", ["==", ["get", "r"], 0], ["!=", ["get", "t"], 9]], 0.2);
   if (state.onlyPort) conds.push(["<", ["get", "c"], 0], 0.07);
   if (state.year < 2027) conds.push([">", ["get", "y"], state.year], 0.06);
   if (state.sel != null) conds.push(["!=", ["get", "c"], state.sel], ["*", 0.35, base]);
@@ -899,6 +914,10 @@ function applyMap() {
   map.setLayoutProperty("outline", "visibility", state.outline ? "visible" : "none");
   map.setLayoutProperty("trees", "visibility", state.mode === "canopy" ? "visible" : "none");
   map.setPaintProperty("trees", "circle-color", css("--tree"));
+  const fm = state.mode === "fruit"; $("#fruitctl").hidden = !fm; if (fm) { loadFruit(); $("#ripe").value = state.ripe || 0; }
+  map.setLayoutProperty("fruit", "visibility", fm ? "visible" : "none");
+  map.setFilter("fruit", fruitFilter());
+  map.setPaintProperty("fruit", "circle-stroke-color", ["case", ["==", ["get", "s"], 1], css("--ink"), css("--map-ground")]);
   map.setPaintProperty("streets", "line-color", css("--street"));
   map.setPaintProperty("street-labels", "text-color", css("--ink-2"));
   map.setPaintProperty("street-labels", "text-halo-color", css("--map-ground"));
@@ -969,6 +988,43 @@ function resolveParcel(ll, opts) {
   if (state.view === "property") renderProperty();
 }
 let hashT = null;
+function loadFruit() {
+  if (fruitP) return fruitP;
+  fruitP = (window.__EMBED && window.__EMBED.fruit ? Promise.resolve(window.__EMBED.fruit) : fetch("fruit.json").then(r => r.json())).then(fc => {
+    fc.features.forEach(f => { const m = f.properties.m, a = []; for (let i = 0; i < 12; i++) if (m & (1 << i)) a.push(i + 1); f.properties.ms = "," + a.join(",") + ","; });
+    FRUIT = fc; if (mapReady) map.getSource("fruit").setData(fc); buildLegend(); return fc;
+  }).catch(() => { fruitP = null; });
+  return fruitP;
+}
+function monthsText(m) {
+  const a = []; for (let i = 0; i < 12; i++) if (m & (1 << i)) a.push(i);
+  if (!a.length) return "";
+  // wrap-around runs such as Sep–Feb
+  let s = a.findIndex((v, j) => !a.includes((v + 11) % 12)); if (s < 0) s = 0;
+  const first = a[s], last = a[(s + a.length - 1) % a.length];
+  return a.length === 1 ? MON[first] : MON[first] + "–" + MON[last];
+}
+function fruitHtml(t) {
+  const K = FRUIT.meta.kinds[t.k] || [t.g, "Fruit tree", 0, ""], row = (k, v) => v ? `<span>${k}</span><b>${esc(v)}</b>` : "";
+  const now = new Date().getMonth(), ripe = t.m & (1 << now);
+  const where = t.s ? (t.a === "Public" ? "Public land" : t.a === "Overhanging" ? "Private tree hanging over public space" : "Not stated; ask if it looks like a yard")
+    : t.lt === "Park" ? "Park" + (t.pk ? ": " + t.pk : "") : "Street tree" + (t.o && t.o !== "City" ? " (" + t.o + ")" : "");
+  return `<div class="treepop"><b style="font-size:14px">${esc(K[1])}</b>${t.cv ? `<br><i>'${esc(t.cv)}'</i>` : ""}
+    <div class="tgrid">${row("Ripe", monthsText(t.m) + (ripe ? " · in season now" : ""))}${row("Where", where)}${row("Trunk", t.d ? t.d + " in" : "")}${t.s && t.u ? row("Status", "Unverified") : ""}${t.s && t.yr ? row("Last edited", t.yr) : ""}</div>
+    ${K[3] ? `<div style="margin:4px 0">${esc(K[3])}</div>` : ""}
+    <span style="color:var(--ink-3);font-size:11px">${t.s ? `Falling Fruit community map (CC BY-NC-SA). <a href="https://fallingfruit.org/locations/${t.ff}" target="_blank" rel="noopener">See it on Falling Fruit</a>` : `City of Boulder public tree inventory${t.id ? " · " + esc(t.id) : ""}.${t.ff ? ` Also on <a href="https://fallingfruit.org/locations/${t.ff}" target="_blank" rel="noopener">Falling Fruit</a>.` : ""}`} Ripening months are typical for Boulder and shift with the weather.</span></div>`;
+}
+function fruitFilter() {
+  const H = hidden("fruit"), f = ["all"];
+  if (H.size) f.push(["!", ["in", ["get", "g"], ["literal", [...H]]]]);
+  if (state.ripe) f.push(["in", "," + state.ripe + ",", ["get", "ms"]]);
+  return f.length > 1 ? f : true;
+}
+function buildRipe() {
+  const now = new Date().getMonth() + 1;
+  $("#ripe").innerHTML = `<option value="0">Any month</option>` + MON.map((m, i) => `<option value="${i + 1}">${m}${i + 1 === now ? " (now)" : ""}</option>`).join("");
+  $("#ripe").value = state.ripe || 0;
+}
 function treeHtml(t) {
   const row = (k, v) => v && v !== "None" ? `<span>${k}</span><b>${esc(v)}</b>` : "";
   return `<div class="treepop"><b style="font-size:14px">${esc(t.n || t.g || "Tree")}</b>${t.l ? `<br><i>${esc(t.l)}${t.cv ? " '" + esc(t.cv) + "'" : ""}</i>` : ""}
@@ -989,7 +1045,8 @@ function initMap(src) {
     style: { version: 8, glyphs: "glyphs://{fontstack}/{range}",
       sources: { p: { type: "vector", url, attribution: "Parcels, owners, values, permits © Boulder County · rental licenses © City of Boulder · Colorado SOS" },
         sat: { type: "raster", tileSize: 256, maxzoom: 20, tiles: ["https://maps.bouldercounty.org/arcgis/rest/services/RASTER/PICTOMETRY2026_6INCH_WebMerc/MapServer/tile/{z}/{y}/{x}"], attribution: "Aerial 2026 © Boulder County" },
-        pick: { type: "geojson", data: { type: "FeatureCollection", features: [] } } },
+        pick: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+        fruit: { type: "geojson", data: FRUIT || { type: "FeatureCollection", features: [] }, attribution: "Trees © City of Boulder (CC0) · <a href='https://fallingfruit.org'>Falling Fruit</a> (CC BY-NC-SA)" } },
       layers: [
         { id: "bg", type: "background", paint: { "background-color": css("--map-ground") } },
         { id: "sat", type: "raster", source: "sat", layout: { visibility: "none" } },
@@ -1004,6 +1061,10 @@ function initMap(src) {
         { id: "trees", type: "circle", source: "p", "source-layer": "tr", minzoom: 14, layout: { visibility: "none" },
           paint: { "circle-color": css("--tree"), "circle-opacity": 0.85, "circle-stroke-color": css("--map-ground"), "circle-stroke-width": 0.8,
             "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["interpolate", ["linear"], ["coalesce", ["get", "d"], 0], 0, 1.2, 30, 3], 18, ["interpolate", ["linear"], ["coalesce", ["get", "d"], 0], 0, 3, 12, 6, 30, 12, 50, 16]] } },
+        { id: "fruit", type: "circle", source: "fruit", layout: { visibility: "none" },
+          paint: { "circle-color": ["match", ["get", "g"], ...FRUITCOL.flatMap((c, i) => [i, c]), "#888"], "circle-opacity": 0.9,
+            "circle-stroke-color": "#fff", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 0.4, 16, 1.4],
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["<", ["get", "g"], 9], 1.6, 0.9], 14, ["case", ["<", ["get", "g"], 9], 3, 2], 18, ["case", ["<", ["get", "g"], 9], 9, 6]] } },
         { id: "pick-line", type: "line", source: "pick", paint: { "line-color": css("--c-hl"), "line-width": 3.5 } },
         { id: "street-labels", type: "symbol", source: "p", "source-layer": "s", filter: ["!=", ["get", "n"], ""],
           layout: { "symbol-placement": "line", "text-field": ["get", "n"], "text-font": ["match", ["get", "k"], [1, 2], ["literal", ["Noto Sans Medium"]], ["literal", ["Noto Sans Regular"]]],
@@ -1041,6 +1102,10 @@ function initMap(src) {
   map.on("mouseleave", "parcels", () => { map.getCanvas().style.cursor = ""; setHover(null); hideTip(); });
   map.on("click", e => {
     hideTip(); popup.remove();
+    if (state.mode === "fruit") {
+      const b = 7, fr = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ["fruit"] })[0];
+      if (fr) { const P = fr.properties, ll = fr.geometry.coordinates; setTimeout(() => popup.setLngLat(ll).setHTML(fruitHtml(P)).addTo(map), 0); return; }
+    }
     if (state.mode === "canopy") {
       const b = 6, tr = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: ["trees"] })[0];
       if (tr) { const P = tr.properties, ll = tr.geometry.coordinates; setTimeout(() => popup.setLngLat(ll).setHTML(treeHtml(P)).addTo(map), 0); return; }
@@ -1052,7 +1117,7 @@ function initMap(src) {
 }
 
 /* ---------- selection + shareable URL ---------- */
-const DKEYS = { owner: "o", built: "b", value: "v", rent: "r", fire: "f", permit: "p", bought: "y", code: "c", public: "g", zoning: "z", zdist: "d", canopy: "k" };
+const DKEYS = { owner: "o", built: "b", value: "v", rent: "r", fire: "f", permit: "p", bought: "y", code: "c", public: "g", zoning: "z", zdist: "d", canopy: "k", fruit: "q" };
 function setHash() {
   const q = new URLSearchParams();
   if (state.view !== "portfolios") q.set("v", state.view);
@@ -1062,6 +1127,7 @@ function setHash() {
   for (const [k, H] of Object.entries(state.h)) if (H.size) q.set("h" + DKEYS[k], [...H].join("."));
   if (state.pmReq.size) q.set("pq", [...state.pmReq].join("."));
   if (!state.resOnly) q.set("res", "0"); if (state.onlyPort) q.set("port", "1"); if (state.year < 2027) q.set("yr", state.year);
+  if (state.ripe) q.set("ripe", state.ripe);
   if (!state.streets) q.set("st", "0"); if (state.sat) q.set("sat", "1");
   if (mapReady) { const c = map.getCenter(); q.set("map", [map.getZoom().toFixed(2), c.lat.toFixed(5), c.lng.toFixed(5)].join("/")); }
   const h = q.toString().replace(/%2C/g, ",").replace(/%2F/g, "/");
@@ -1089,7 +1155,7 @@ function fromHash(initial) {
   state.h = {};
   for (const [k, s] of Object.entries(DKEYS)) if (q.get("h" + s)) state.h[k] = new Set(q.get("h" + s).split(".").map(Number));
   state.pmReq = new Set(q.get("pq") ? q.get("pq").split(".").map(Number) : []);
-  state.resOnly = q.get("res") !== "0"; state.onlyPort = q.get("port") === "1"; state.streets = q.get("st") !== "0"; state.sat = q.get("sat") === "1";
+  state.resOnly = q.get("res") !== "0"; state.onlyPort = q.get("port") === "1"; state.streets = q.get("st") !== "0"; state.ripe = +q.get("ripe") || 0; state.sat = q.get("sat") === "1";
   if (q.get("yr")) state.year = +q.get("yr");
   if (q.get("t")) state.ptab = q.get("t");
   if (initial && q.get("map")) { const m = q.get("map").split("/").map(Number); if (m.length === 3 && m.every(isFinite)) state.mapView = m; }

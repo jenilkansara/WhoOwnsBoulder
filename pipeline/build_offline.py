@@ -11,6 +11,6 @@ with open(out, "w", encoding="utf-8") as o:
     o.write('<!doctype html><html lang="en"><head>\n' + head.replace('<div class="app">', '</head><body>\n<div class="app">', 1))
     o.write('<script>' + ('window.__PRIVATE=true;' if priv else '') + 'window.__EMBED={tiles:"')
     for p in parts: o.write(open(p).read().strip())
-    o.write('",p:' + r("portfolios.json") + ',s:' + r("summary.json") + ',addr:' + r("addresses.json") + ',ent:' + (r("entities.json") if os.path.exists(os.path.join(data_dir, "entities.json")) else 'null') + '};</script>\n')
+    o.write('",p:' + r("portfolios.json") + ',s:' + r("summary.json") + ',addr:' + r("addresses.json") + ',ent:' + (r("entities.json") if os.path.exists(os.path.join(data_dir, "entities.json")) else 'null') + ',fruit:' + (r("fruit.json") if os.path.exists(os.path.join(data_dir, "fruit.json")) else 'null') + '};</script>\n')
     o.write('<script>window.__GLYPHS' + rest + '\n</body></html>')
 print(out, os.path.getsize(out), "parts", len(parts))
