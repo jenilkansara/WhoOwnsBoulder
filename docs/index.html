@@ -110,6 +110,8 @@ table.props { width: 100%; border-collapse: collapse; font-size: 12px; }
 svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
 svg.chart text { fill: var(--ink-2); font-family: var(--f-body); font-size: 11px; }
 svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
+.toast { position: absolute; top: 12px; right: 52px; z-index: 5; max-width: 260px; background: var(--ink); color: var(--panel); font-size: 12px; line-height: 1.4; padding: 8px 10px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.toast a { color: inherit; text-decoration: underline; }
 .tip { position: fixed; pointer-events: none; z-index: 30; background: var(--ink); color: var(--panel); font-size: 12px; padding: 6px 8px; border-radius: 5px; max-width: 240px; line-height: 1.35; }
 .legendrow { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); margin: 6px 0; }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
@@ -286,6 +288,7 @@ svg.chart .grid { stroke: var(--rule); stroke-width: 1; }
         <label class="chk" id="ov-sat-wrap"><input type="checkbox" id="ov-sat"> Aerial photo (2026, needs internet)</label>
       </div>
     </details>
+    <div class="toast" id="toast" role="status" hidden></div>
     <div class="mapui">
       <div class="card timecard">
         <div class="row">
@@ -335,7 +338,7 @@ const GROUPS = [
   { key: "other", label: "HOAs, nonprofits, public", types: [5, 6], color: "--c-misc" },
   { key: "univ", label: "University", types: [9], color: "--c-violet" }
 ];
-const state = { hideAff: false, view: "portfolios", sel: null, hover: null, year: 2027, onlyPort: false, resOnly: true,
+const state = { hideAff: false, ripe: new Date().getMonth() + 1, view: "portfolios", sel: null, hover: null, year: 2027, onlyPort: false, resOnly: true,
   sort: "units", hiddenOnly: false, q: "", shown: 40, mode: "owner", h: {}, pmReq: new Set(), streets: true, outline: true, sat: false,
   at: null, card: null, ptab: "overview", mapView: null, pendingOpen: null };
 let ENT = null; let P = [], S = null, byId = new Map(), map = null, mapReady = false, ADDR = null, popup = null, pin = null;
@@ -915,6 +918,7 @@ function applyMap() {
   map.setLayoutProperty("trees", "visibility", state.mode === "canopy" ? "visible" : "none");
   map.setPaintProperty("trees", "circle-color", css("--tree"));
   const fm = state.mode === "fruit"; $("#fruitctl").hidden = !fm; if (fm) { loadFruit(); $("#ripe").value = state.ripe || 0; }
+  if (fm) $("#ripe").title = "Showing trees usually ripe in the chosen month. Pick Any month to see every tree.";
   map.setLayoutProperty("fruit", "visibility", fm ? "visible" : "none");
   map.setFilter("fruit", fruitFilter());
   map.setPaintProperty("fruit", "circle-stroke-color", ["case", ["==", ["get", "s"], 1], css("--ink"), css("--map-ground")]);
@@ -1032,6 +1036,32 @@ function treeHtml(t) {
     ${row("Owned by", t.o)}${row("Cared for by", t.mb)}${row("Note", t.nt)}${row("Program", t.pj)}${row("Tree ID", t.id)}</div>
     <span style="color:var(--ink-3);font-size:11px">City of Boulder public tree inventory. Condition is not published.</span></div>`;
 }
+let toastT = null;
+function toast(html, ms = 7000) { const t = $("#toast"); t.innerHTML = html; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), ms); }
+const PAGES = "https://jenilkansara.github.io/WhoOwnsBoulder/";
+function locateBlockedMsg() {
+  return `Your location isn't available in this view. ${location.hostname.endsWith("github.io") ? "Allow location for this site in your browser settings, then try again." : `Open the full map in your browser, where the location button works: <a href="${PAGES}${location.hash}" target="_blank" rel="noopener">${PAGES.replace("https://", "")}</a>`}`;
+}
+function addLocate() {
+  // the claude.ai artifact frame (and some browsers) block geolocation; MapLibre then disables its button silently
+  const allowed = window.isSecureContext && "geolocation" in navigator && !(document.featurePolicy && document.featurePolicy.allowsFeature && !document.featurePolicy.allowsFeature("geolocation"));
+  if (allowed) {
+    const g = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true, timeout: 15000 }, trackUserLocation: true, showUserLocation: true, showAccuracyCircle: true, fitBoundsOptions: { maxZoom: 16.5 } });
+    map.addControl(g, "top-right");
+    g.on("error", e => toast(e && e.code === 1 ? locateBlockedMsg() : "Couldn't find your location. Check that location services are on, then try again."));
+    g.on("outofmaxbounds", () => toast("You're outside the area this map covers (Boulder County)."));
+    // MapLibre disables the button when the browser reports the permission as denied; swap in one that explains why
+    const swap = () => { const btn = map.getContainer().querySelector("button.maplibregl-ctrl-geolocate"); if (btn && btn.disabled) { map.removeControl(g); addLocateFallback(); } };
+    if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: "geolocation" }).then(st => { setTimeout(swap, 300); st.onchange = () => setTimeout(swap, 300); }).catch(() => { });
+    return;
+  }
+  addLocateFallback();
+}
+function addLocateFallback() {
+  map.addControl({ onAdd() { const d = document.createElement("div"); d.className = "maplibregl-ctrl maplibregl-ctrl-group";
+    d.innerHTML = `<button type="button" class="maplibregl-ctrl-geolocate" title="Show my location" aria-label="Show my location"><span class="maplibregl-ctrl-icon" aria-hidden="true"></span></button>`;
+    d.firstChild.addEventListener("click", () => toast(locateBlockedMsg(), 10000)); return d; }, onRemove() { } }, "top-right");
+}
 function initMap(src) {
   glyphProtocol();
   const protocol = new pmtiles.Protocol(); maplibregl.addProtocol("pmtiles", protocol.tile);
@@ -1073,7 +1103,7 @@ function initMap(src) {
       ] }
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-  map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, showUserLocation: true }), "top-right");
+  addLocate();
   map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
   map.addControl(new maplibregl.ScaleControl({ unit: "imperial" }), "bottom-right");
   popup = new maplibregl.Popup({ closeButton: false, closeOnClick: true, maxWidth: "260px" });
@@ -1127,7 +1157,7 @@ function setHash() {
   for (const [k, H] of Object.entries(state.h)) if (H.size) q.set("h" + DKEYS[k], [...H].join("."));
   if (state.pmReq.size) q.set("pq", [...state.pmReq].join("."));
   if (!state.resOnly) q.set("res", "0"); if (state.onlyPort) q.set("port", "1"); if (state.year < 2027) q.set("yr", state.year);
-  if (state.ripe) q.set("ripe", state.ripe);
+  if (state.ripe !== new Date().getMonth() + 1) q.set("ripe", state.ripe || 0);
   if (!state.streets) q.set("st", "0"); if (state.sat) q.set("sat", "1");
   if (mapReady) { const c = map.getCenter(); q.set("map", [map.getZoom().toFixed(2), c.lat.toFixed(5), c.lng.toFixed(5)].join("/")); }
   const h = q.toString().replace(/%2C/g, ",").replace(/%2F/g, "/");
@@ -1155,7 +1185,7 @@ function fromHash(initial) {
   state.h = {};
   for (const [k, s] of Object.entries(DKEYS)) if (q.get("h" + s)) state.h[k] = new Set(q.get("h" + s).split(".").map(Number));
   state.pmReq = new Set(q.get("pq") ? q.get("pq").split(".").map(Number) : []);
-  state.resOnly = q.get("res") !== "0"; state.onlyPort = q.get("port") === "1"; state.streets = q.get("st") !== "0"; state.ripe = +q.get("ripe") || 0; state.sat = q.get("sat") === "1";
+  state.resOnly = q.get("res") !== "0"; state.onlyPort = q.get("port") === "1"; state.streets = q.get("st") !== "0"; state.ripe = q.has("ripe") ? +q.get("ripe") || 0 : new Date().getMonth() + 1; state.sat = q.get("sat") === "1";
   if (q.get("yr")) state.year = +q.get("yr");
   if (q.get("t")) state.ptab = q.get("t");
   if (initial && q.get("map")) { const m = q.get("map").split("/").map(Number); if (m.length === 3 && m.every(isFinite)) state.mapView = m; }
