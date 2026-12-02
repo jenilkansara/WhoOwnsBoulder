@@ -286,8 +286,11 @@ subprocess.run(["tippecanoe", "-o", "/tmp/t_d.pmtiles", "-f", "-Z", "15", "-z", 
                 "--no-feature-limit", "--no-tile-size-limit", "-q", "/tmp/tiles_d.geojson"], check=True)
 subprocess.run(["tippecanoe", "-o", "/tmp/t_tr.pmtiles", "-f", "-Z", "14", "-z", "15", "-r1", "-l", "tr",
                 "--no-feature-limit", "--no-tile-size-limit", "-q", "../raw/trees/tree_points.geojson"], check=True)
-subprocess.run(["tile-join", "-o", f"{OUT}/parcels.pmtiles", "-f", "--no-tile-size-limit", "-q", "/tmp/t_ps.pmtiles", "/tmp/t_d.pmtiles", "/tmp/t_tr.pmtiles"], check=True)
-print("pmtiles MB", os.path.getsize(f"{OUT}/parcels.pmtiles") / 1e6)
+# three archives so the map downloads only what it draws: parcels (p, s) paint the map; details (d, the property card's
+# records, 70% of street-level bytes) are read one tile at a time when a parcel is opened; trees load only when that layer is on
+for src, name in (("/tmp/t_ps.pmtiles", "parcels"), ("/tmp/t_d.pmtiles", "details"), ("/tmp/t_tr.pmtiles", "trees")):
+    subprocess.run(["tile-join", "-o", f"{OUT}/{name}.pmtiles", "-f", "--no-tile-size-limit", "-q", src], check=True)
+    print(name, "pmtiles MB", os.path.getsize(f"{OUT}/{name}.pmtiles") / 1e6)
 # legend counts for the layer panel
 cnt = collections.Counter()
 for f in feats:
