@@ -59,8 +59,12 @@ The map can color and filter every parcel by owner type, year built, value per h
 
 - `pipeline/fetch_layers.py` downloads the wildfire hazard raster, street centerlines and label glyphs.
 - `pipeline/m4b_property.py` builds per-account facts (assessor buildings, land, values, mill levy, sales, permits; rental licenses; wildfire hazard).
-- `pipeline/m4_build.py` writes `parcels.pmtiles` with layers `p` (parcels), `d` (property details, z15) and `s` (streets).
-- `pipeline/m5_web.py` assembles `index.html` from `web_src/template.html`.
+- `pipeline/m4_build.py` writes three PMTiles archives: `parcels.pmtiles` (layers `p` parcels and `s` streets, z10–15), `details.pmtiles` (layer `d`, property details at z15) and `trees.pmtiles` (layer `tr`).
+- `pipeline/m5_web.py` assembles `index.html` from `web_src/template.html` and cuts each archive into 128 KB base64 pieces in `web/tiles/<archive>/` for the artifact host.
+
+## Fast loading (added 2026-12-02)
+
+The map streams tiles by viewport, like other web map apps. Only the parcels archive is drawn, and only the tiles on screen are downloaded. A parcel's details are read from a single `details.pmtiles` tile when the parcel is opened. Trees load only when that layer is on. The 8 MB address index loads after the map has drawn, or as soon as search is used. GitHub Pages serves the `.pmtiles` files with HTTP range requests. The artifact host has no range support, so the page reads the same byte ranges from the fixed-size pieces instead.
 
 "Likely unlicensed rental" is an estimate (in city limits, owner billed at another street address, no license on file). On the public map it is shown only for companies and non-family trusts. The Colorado Forest Atlas risk service requires a login, so the county's own wildfire hazard map is used instead.
 
